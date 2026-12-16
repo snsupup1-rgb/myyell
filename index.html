@@ -233,10 +233,10 @@ const R={
   <div class="machine" id="mc"><div class="globe">${[['#F9C9DA',20,96],['#D9CCF4',70,110],['#CFE8D8',118,92],['#FFE1B8',44,48],['#F9C9DA',100,46],['#D9CCF4',128,130],['#FFE1B8',10,128]].map(b=>`<span class="ball" style="background:${b[0]};left:${b[1]}px;top:${b[2]}px"></span>`).join('')}</div><div class="base"></div><div class="knob"></div><div class="out"></div></div>
   <div class="left">今日のこり <b>${n}</b> 回</div>
   <button class="btn wide" id="spin" ${n?'':'disabled'}>${n?'ガチャを回す':'また明日'}</button>
-  <p class="note" style="margin-top:12px">当たり：景品チケット（事務所が用意・推しのデビュー日から受け取り）／ハズレ：推しのひとこと<br>${B.oshi.length?'推しの事務所の景品と、推しのひとことが出ます。':'推しを登録すると、推しのひとことが出るようになります。'}</p>
+  <p class="note" style="margin-top:12px">当たり：景品チケット（事務所が用意・推しのデビュー日に受け取り）／ハズレ：推しのひとこと<br>${B.oshi.length?'推しの事務所の景品と、推しのひとことが出ます。':'推しを登録すると、推しのひとことが出るようになります。'}</p>
   ${DEMO?`<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button class="demobtn" id="dwin">デモ用：次を当たりにする</button>${n?'':'<button class="demobtn" id="dspin">デモ用：回数を戻す</button>'}</div>`:''}
  </div>
- <div class="h2">集めたひとこと・景品</div>${COLL==null?'<p class="note">よみこみ中…</p>':COLL.length?`<div class="coll">${COLL.map((c,i)=>`<div class="card it"><img src="${esc(c.trainee_photo||'icon.png')}" alt=""><div style="flex:1">${c.ticket_no?`<b>当たり：${esc(c.prize)}</b>${c.used_at?' <span class="ok">使用済み</span>':''}`:(c.body?`「${esc(c.body)}」`:'また明日も回してね')}<br><span class="cnt">${esc(c.trainee||'')} ${dLabel(c.created_at).split(' ')[0]}</span></div>${c.ticket_no?`<button class="btn sm" data-tk="${i}">チケット</button>`:(c.body?`<button class="btn ghost sm" data-hc="${i}">画像</button>`:'')}</div>`).join('')}</div>`:'<p class="note">まだありません。ガチャを回してみよう。</p>'}</div>`},
+ <div class="h2">集めたひとこと・景品</div>${COLL==null?'<p class="note">よみこみ中…</p>':COLL.length?`<div class="coll">${COLL.map((c,i)=>`<div class="card it"><img src="${esc(c.trainee_photo||'icon.png')}" alt=""><div style="flex:1">${c.ticket_no?`<b>当たり：${esc(c.prize)}</b>${c.used_at?' <span class="ok">使用済み</span>':''}<br><span class="cnt">${esc(recvTxt(c).tag)}</span>`:(c.body?`「${esc(c.body)}」`:'また明日も回してね')}<br><span class="cnt">${esc(c.trainee||'')} ${dLabel(c.created_at).split(' ')[0]}</span></div>${c.ticket_no?`<button class="btn sm" data-tk="${i}">チケット</button>`:(c.body?`<button class="btn ghost sm" data-hc="${i}">画像</button>`:'')}</div>`).join('')}</div>`:'<p class="note">まだありません。ガチャを回してみよう。</p>'}</div>`},
  invite(){const f=B.fan;return `<div class="page"><div class="card" style="padding:16px">
   <div style="font-family:'Zen Maru Gothic',sans-serif;font-weight:900;font-size:20px">友だちを紹介して、ガチャ+1回</div>
   <p class="note" style="font-size:13px;color:var(--ink)">紹介した人も、された人も、ガチャが1回ふえます。</p>
@@ -300,7 +300,7 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('#spin'))return spin();
  const hs=e.target.closest('[data-hs]');if(hs&&HITO){const sh=hs.dataset.hs,k=sh==='round'?'rd':'sq';if(!HITO[k])HITO[k]=await hitoDraw(HITO.t,HITO.l,sh,HITO.d);const im=document.getElementById('hitoImg');if(im){im.src=HITO[k].toDataURL('image/png');im.classList.toggle('rd',sh==='round')}hitoSave(HITO[k],`hitokoto_${sh}.png`,document.getElementById('hitoMsg')).then(ok=>{if(ok&&HITO.cid&&!HITO.saved){HITO.saved=1;api('saved',{id:HITO.cid}).catch(()=>{})}});return}
  if(e.target.closest('#tkSave')&&TK){hitoSave(TK.c,`ticket_${TK.tk.no}.png`,document.getElementById('tkMsg'));return}
- const tkb=e.target.closest('[data-tk]');if(tkb){const c=COLL[+tkb.dataset.tk];if(c)tkShow({no:c.ticket_no,prize:c.prize,trainee_id:c.trainee_id,trainee:c.trainee,trainee_photo:c.trainee_photo,agency:c.agency,won_at:c.won_at,expires:c.expires,usable_from:c.usable_from,used_at:c.used_at,fan_name:B.fan.nickname||B.fan.name});return}
+ const tkb=e.target.closest('[data-tk]');if(tkb){const c=COLL[+tkb.dataset.tk];if(c)tkShow({no:c.ticket_no,prize:c.prize,trainee_id:c.trainee_id,trainee:c.trainee,trainee_photo:c.trainee_photo,agency:c.agency,won_at:c.won_at,debut:c.debut,stage:c.stage,recv:c.recv,used_at:c.used_at,fan_name:B.fan.nickname||B.fan.name});return}
  const ko=e.target.closest('[data-ko]');if(ko){e.preventDefault();koShow(tr(ko.dataset.ko));return}
  const ks=e.target.closest('[data-ks]');if(ks&&KO){const sh=ks.dataset.ks,k=sh==='round'?'rd':'sq';if(!KO[k])KO[k]=await koDraw(KO.t,sh);const im=document.getElementById('koImg');if(im){im.src=KO[k].toDataURL('image/png');im.classList.toggle('rd',sh==='round')}hitoSave(KO[k],`kosan_${sh}.png`,document.getElementById('koMsg'));return}
  const hc=e.target.closest('[data-hc]');if(hc){const c=COLL[+hc.dataset.hc];if(c)hitoShow(tr(c.trainee_id)||{id:c.trainee_id,name:c.trainee,photo_url:c.trainee_photo,color:c.color,agency:''},c.body,slash(jstYmd(c.created_at)),+c.id);return}
@@ -389,16 +389,22 @@ async function tkDraw(tk){await fonts();
  x.font=`700 26px ${N}`;x.fillStyle='#4A3F4E';let who=[t.name,tk.agency].filter(Boolean).join(' ／ ');while(x.measureText(who).width>570&&who.length>4)who=who.slice(0,-2)+'…';x.fillText(who,56,268);
  if(t.photo_url){try{const im=await loadImg(t.photo_url);const s=Math.min(im.width,im.height);x.save();x.beginPath();x.arc(740,250,78,0,Math.PI*2);x.clip();x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,662,172,156,156);x.restore();x.lineWidth=6;x.strokeStyle='#fff';x.beginPath();x.arc(740,250,78,0,Math.PI*2);x.stroke()}catch(e){}}
  x.fillStyle='rgba(255,255,255,.75)';x.beginPath();x.roundRect(56,324,760,212,22);x.fill();
- x.fillStyle='#6B5F70';x.font=`700 22px ${N}`;x.fillText('当選日',84,362);x.fillText('受け取り',84,408);x.fillText('有効期限',84,454);x.fillText('当選した人',84,500);
- x.fillStyle='#2A1F2D';x.font=`700 26px ${N}`;x.fillText(slash(jstYmd(tk.won_at)),240,362);x.fillStyle='#C2335F';x.fillText((tk.usable_from?slash(tk.usable_from):slash(jstYmd(tk.won_at)))+' から（デビュー日〜）',240,408);x.fillStyle='#2A1F2D';x.fillText(slash(tk.expires)+' まで',240,454);let fn=tk.fan_name||'';while(x.measureText(fn).width>540&&fn.length>2)fn=fn.slice(0,-2)+'…';x.fillText(fn,240,500);
+ x.fillStyle='#6B5F70';x.font=`700 22px ${N}`;x.fillText('当選日',84,362);x.fillText('受け取り日',84,408);x.fillText('ご注意',84,454);x.fillText('当選した人',84,500);
+ x.fillStyle='#2A1F2D';x.font=`700 26px ${N}`;x.fillText(slash(jstYmd(tk.won_at)),240,362);const rv=recvTxt(tk);x.fillStyle='#C2335F';let rd=rv.day;while(x.measureText(rd).width>560&&rd.length>4)rd=rd.slice(0,-2)+'…';x.fillText(rd,240,408);x.fillStyle='#2A1F2D';x.fillText(rv.note,240,454);let fn=tk.fan_name||'';while(x.measureText(fn).width>540&&fn.length>2)fn=fn.slice(0,-2)+'…';x.fillText(fn,240,500);
  x.textAlign='center';x.fillStyle='#FFFFFF';x.font=`700 22px ${N}`;x.fillText('チケット番号',(SX+W)/2,200);
  x.font=`900 38px ${F}`;x.fillText(tk.no,(SX+W)/2,262);
- x.font=`700 18px ${N}`;x.fillStyle='#FFE3EE';x.fillText('デビュー日から受け取れます',(SX+W)/2,392);x.fillText('受け取りのときに',(SX+W)/2,428);x.fillText('この画面を見せてください',(SX+W)/2,456);
+ x.font=`700 18px ${N}`;x.fillStyle='#FFE3EE';x.fillText(recvTxt(tk).stub,(SX+W)/2,392);x.fillText('受け取りのときに',(SX+W)/2,428);x.fillText('この画面を見せてください',(SX+W)/2,456);
  if(tk.used_at){x.save();x.translate(W/2,H/2);x.rotate(-.18);x.strokeStyle='rgba(194,51,95,.85)';x.lineWidth=10;x.strokeRect(-220,-60,440,120);x.fillStyle='rgba(194,51,95,.85)';x.font=`900 64px ${F}`;x.fillText('使用済み',0,4);x.restore()}
  x.restore();return c}
 let TK=null;
+// 景品の受け取り：デビュー日の当日だけ。推しがデビューせずに辞めたときは、事務所のライブがある日に無料で受け取り
+function recvTxt(tk){const d=tk.debut?slash(tk.debut):'',st=tk.recv||'';
+ if(st==='live'||(!tk.stage&&!tk.debut&&st!=='tbd'))return{day:'事務所のライブがある日',note:'入場チケットなしで受け取れます',stub:'ライブの日に受け取れます',tag:'ライブの日に無料で受け取り',msg:'景品は、事務所のライブがある日に無料で受け取れます（ライブを見なくてもOK）。'};
+ if(!tk.debut)return{day:'デビュー日（決まりしだいお知らせ）',note:'受け取りはデビュー日だけです',stub:'デビュー日に受け取れます',tag:'デビュー日に受け取り（日にち調整中）',msg:'景品は推しのデビュー日に受け取れます。日にちが決まったらお知らせします。'};
+ if(st==='expired')return{day:d+'（デビュー日）',note:'受け取りの日は終わりました',stub:'デビュー日に受け取れます',tag:'受け取りの日は終わりました',msg:'受け取りの日（デビュー日）は終わりました。'};
+ return{day:d+'（デビュー日）',note:'受け取りはこの日だけです',stub:'デビュー日に受け取れます',tag:st==='ready'?'今日受け取れます！':'受け取り：'+d+'（デビュー日）',msg:`景品は推しのデビュー日（${d}）に受け取れます。受け取れるのはこの日だけです。`}}
 async function tkShow(tk){TK={tk,c:null};
- document.getElementById('mbox').innerHTML=`<span class="kind win">当たり！ チケットが届きました</span><img class="hito" id="tkImg" alt="当選チケット ${esc(tk.prize)} 番号${esc(tk.no)}" style="max-width:100%;border-radius:14px"><div class="sv"><button class="btn" id="tkSave">チケットを保存</button></div><p class="note" id="tkMsg" style="margin:8px 0 0">景品は推しのデビュー日${tk.usable_from?'（'+slash(tk.usable_from)+'）':''}から受け取れます。画像を保存して、受け取りのときに見せてください。</p><button class="btn ghost wide" id="mclose" style="margin-top:10px">とじる</button>`;
+ document.getElementById('mbox').innerHTML=`<span class="kind win">当たり！ チケットが届きました</span><img class="hito" id="tkImg" alt="当選チケット ${esc(tk.prize)} 番号${esc(tk.no)}" style="max-width:100%;border-radius:14px"><div class="sv"><button class="btn" id="tkSave">チケットを保存</button></div><p class="note" id="tkMsg" style="margin:8px 0 0">${esc(recvTxt(tk).msg)}画像を保存して、受け取りのときに見せてください。</p><button class="btn ghost wide" id="mclose" style="margin-top:10px">とじる</button>`;
  document.getElementById('modal').classList.add('on');TK.c=await tkDraw(tk);const im=document.getElementById('tkImg');if(im)im.src=TK.c.toDataURL('image/png')}
 let HITO=null;
 async function hitoShow(t,l,dateStr,cid){HITO={t,l,d:dateStr,sq:null,rd:null,cid};

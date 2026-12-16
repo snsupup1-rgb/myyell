@@ -45,13 +45,13 @@ window.DEMO_FAN_API=async function(a,p){await new Promise(r=>setTimeout(r,80));
  case 'spin':{if(left()<1)fail('今日のガチャはおわりです。また明日！');if(S.spinUsed<1)S.spinUsed++;else{S.bonus--;S.spinUsed++}
   const pool=S.oshi.length?S.oshi.map(o=>tr(o.trainee_id)):T;const t=pool[Math.floor(Math.random()*pool.length)];
   const win=S.force||Math.random()<.12;S.force=0;S.seq++;
-  if(win){const ps=PRIZES[t.agency_id];const prize=ps[Math.floor(Math.random()*ps.length)];const from=t.debut>jst()?t.debut:jst();const exp=jst(Date.parse(from+'T00:00:00Z')+60*DAY-9*3600e3);
-   const k={no:`MY-${rnd4()}-${rnd4()}`,prize,trainee_id:t.id,trainee:t.name,trainee_photo:t.photo_url,color:t.color,agency:t.agency,won_at:new Date().toISOString(),usable_from:from,expires:exp,used_at:null,fan_name:S.fan.nickname};
+  if(win){const ps=PRIZES[t.agency_id];const prize=ps[Math.floor(Math.random()*ps.length)];const recv=t.debut>jst()?'wait':t.debut===jst()?'ready':'expired';
+   const k={no:`MY-${rnd4()}-${rnd4()}`,prize,trainee_id:t.id,trainee:t.name,trainee_photo:t.photo_url,color:t.color,agency:t.agency,won_at:new Date().toISOString(),debut:t.debut,stage:'trainee',recv,used_at:null,fan_name:S.fan.nickname};
    S.tickets.push(k);S.coll.unshift({id:S.seq,ticket_no:k.no,trainee_id:t.id,created_at:k.won_at});save();return {result:'win',ticket:k,spinsLeft:left(),date:jst()}}
   const body=t.lines[Math.floor(Math.random()*t.lines.length)];S.coll.unshift({id:S.seq,body,trainee_id:t.id,created_at:new Date().toISOString()});save();
   return {result:'msg',hitokoto:{id:'h'+S.seq,body,trainee_id:t.id,trainee:t.name,trainee_photo:t.photo_url,color:t.color},collection_id:S.seq,spinsLeft:left(),date:jst()}}
  case 'collection':return {items:S.coll.map(c=>{const t=tr(c.trainee_id);const k=c.ticket_no?S.tickets.find(x=>x.no===c.ticket_no):null;
-  return {id:c.id,body:c.body||'',ticket_no:c.ticket_no||null,created_at:c.created_at,trainee_id:t.id,trainee:t.name,trainee_photo:t.photo_url,color:t.color,prize:k?.prize,expires:k?.expires,usable_from:k?.usable_from,used_at:k?.used_at,won_at:k?.won_at,agency:k?.agency}})};
+  return {id:c.id,body:c.body||'',ticket_no:c.ticket_no||null,created_at:c.created_at,trainee_id:t.id,trainee:t.name,trainee_photo:t.photo_url,color:t.color,prize:k?.prize,debut:k?.debut,stage:k?.stage,recv:k?.recv,used_at:k?.used_at,won_at:k?.won_at,agency:k?.agency}})};
  case 'invite':{const code=String(p.code||'').trim().toUpperCase();if(S.fan.invited)fail('紹介コードはもう使っています');if(code===S.fan.invite_code)fail('自分のコードは使えません');if(!/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(code))fail('紹介コードが見つかりません');S.fan.invited=true;S.bonus++;save();return {ok:true}}
  case 'saved':return {ok:true};
  }

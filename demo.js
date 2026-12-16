@@ -7,10 +7,13 @@ const at=(daysAgo,h)=>new Date(Date.parse(jstDay(now-daysAgo*DAY)+'T00:00:00+09:
 const id=()=>Math.random().toString(36).slice(2,10);
 const A=[{id:'ag1',name:'HIKARIZE（架空）',contact:'担当 山田（架空）',sheet_url:'https://script.google.com/macros/s/DEMO/exec',login_id:'ADEMO1',active:true,created_at:at(40,10)},
          {id:'ag2',name:'STELLA BOX（架空）',contact:'担当 佐藤（架空）',sheet_url:'',login_id:'ADEMO2',active:true,created_at:at(35,10)}];
-const T=[{id:'t1',agency_id:'ag1',name:'天野 ソラ',debut:'2027-02-14',pr:'ダンス未経験からスタート。苦手なターンを毎日100回練習中。',photo_url:'demo_t1.webp',color:'#B79CE8',public:true,sort:0,login_id:'TDEMO1',pace:.9,pop:1.3},
-         {id:'t2',agency_id:'ag1',name:'七瀬 ハル',debut:'2027-02-14',pr:'歌が好きで、高音をのばすのが目標。ムードメーカー担当。',photo_url:'demo_t2.webp',color:'#8FCBA8',public:true,sort:1,login_id:'TDEMO2',pace:.75,pop:1.0},
-         {id:'t3',agency_id:'ag1',name:'早瀬 リク',debut:'2027-03-21',pr:'人前で話すのが苦手。でも日記なら素直に書ける。',photo_url:'demo_t3.webp',color:'#F4A7BF',public:true,sort:2,login_id:'TDEMO3',pace:.5,pop:.7,stop:3},
-         {id:'t4',agency_id:'ag2',name:'月島 ユウ',debut:'2027-03-21',pr:'元サッカー部。体力には自信あり。表情の練習をがんばり中。',photo_url:'demo_t4.webp',color:'#9FB8EE',public:true,sort:0,login_id:'TDEMO4',pace:.8,pop:1.1}];
+const T=[{stage:'trainee',id:'t1',agency_id:'ag1',name:'天野 ソラ',debut:'2027-02-14',pr:'ダンス未経験からスタート。苦手なターンを毎日100回練習中。',photo_url:'demo_t1.webp',color:'#B79CE8',public:true,sort:0,login_id:'TDEMO1',pace:.9,pop:1.3},
+         {stage:'trainee',id:'t2',agency_id:'ag1',name:'七瀬 ハル',debut:'2027-02-14',pr:'歌が好きで、高音をのばすのが目標。ムードメーカー担当。',photo_url:'demo_t2.webp',color:'#8FCBA8',public:true,sort:1,login_id:'TDEMO2',pace:.75,pop:1.0},
+         {stage:'trainee',id:'t3',agency_id:'ag1',name:'早瀬 リク',debut:'2027-03-21',pr:'人前で話すのが苦手。でも日記なら素直に書ける。',photo_url:'demo_t3.webp',color:'#F4A7BF',public:true,sort:2,login_id:'TDEMO3',pace:.5,pop:.7,stop:3},
+         {stage:'trainee',id:'t4',agency_id:'ag2',name:'月島 ユウ',debut:'2027-03-21',pr:'元サッカー部。体力には自信あり。表情の練習をがんばり中。',photo_url:'demo_t4.webp',color:'#9FB8EE',public:true,sort:0,login_id:'TDEMO4',pace:.8,pop:1.1},
+         {stage:'left',id:'t5',agency_id:'ag1',name:'白石 カイ',debut:'2027-02-14',pr:'',photo_url:'icon.png',color:'#C9C2CE',public:false,sort:3,login_id:'',pace:.6,pop:.5,stop:14}];
+// 景品の受け取り：デビュー日の当日だけ。辞めた子の景品は、事務所のライブがある日に無料で
+const recvOf=k=>{const t=T.find(x=>x.id===k.trainee_id);if(k.used_at)return 'used';if(!t||t.stage==='left')return 'live';if(!t.debut)return 'tbd';const d=jstDay();return d<t.debut?'wait':d===t.debut?'ready':'expired'};
 const BODIES=['今日はターンの練習。昨日より1回多く回れた。','ボイトレで高い音が少し出た！','グループで自己紹介の練習。緊張したけど笑ってもらえた。','筋肉痛がすごい。でもがんばる。','表情の練習。先生にほめられた。','振り付けを1曲まるごと覚えた！','今日は少し失敗。明日リベンジします。','ストレッチを毎日続けて1か月。体がやわらかくなってきた。'];
 const HITO=[['t1','今日も見にきてくれてありがとう。明日もがんばれそう！',38],['t1','ターン、昨日より1回多く回れたよ。見ててね。',21],['t1','デビューの日、いちばん最初に手をふるね。',52],
  ['t2','エール見たよ！声が出るようになってきた気がする。',17],['t2','いつも応援ありがとう。ちゃんと届いてるよ。',29],['t3','日記を読んでくれる人がいるの、うれしいです。',12],['t4','笑顔の練習、鏡の前で100回やった！',19],['t4','今日もエールありがとう。力になってます。',14]];
@@ -28,7 +31,8 @@ P.push({id:'p1',agency_id:'ag1',trainee_id:null,name:'サイン入りポスト�
  {id:'p3',agency_id:'ag1',trainee_id:null,name:'直筆メッセージカード',stock:0,active:true,created_at:at(30,10)},{id:'p4',agency_id:'ag2',trainee_id:null,name:'限定スマホ壁紙',stock:50,active:true,created_at:at(25,10)});
 const FN=['ゆい','みさき','さき','あや','りな','まい','かな','ももか','ひな','なつみ'];
 for(let i=0;i<26;i++){const p=P[Math.floor(rnd()*P.length)];const d=Math.floor(rnd()*70);const t=p.trainee_id||T.filter(x=>x.agency_id===p.agency_id)[Math.floor(rnd()*(p.agency_id==='ag1'?3:1))].id;
- {const deb=tr(t).debut;K.push({no:'MY-'+String(Math.floor(rnd()*1e4)).padStart(4,'0')+'-'+String(Math.floor(rnd()*1e4)).padStart(4,'0'),prize:p.name,agency_id:p.agency_id,trainee_id:t,fan_name:FN[i%FN.length]+'（架空）',won_at:at(d,13),usable_from:deb,expires:jstDay(Date.parse(deb+'T00:00:00Z')+60*DAY),used_at:null})}}
+ {K.push({no:'MY-'+String(Math.floor(rnd()*1e4)).padStart(4,'0')+'-'+String(Math.floor(rnd()*1e4)).padStart(4,'0'),prize:p.name,agency_id:p.agency_id,trainee_id:t,fan_name:FN[i%FN.length]+'（架空）',won_at:at(d,13),used_at:null})}}
+K.push({no:'MY-5021-7730',prize:'サイン入りポストカード',agency_id:'ag1',trainee_id:'t5',fan_name:'かな（架空）',won_at:at(20,13),used_at:null});
 K.sort((a,b)=>b.won_at.localeCompare(a.won_at));
 let WIN=.05;
 const ag=n=>A.find(a=>a.id===n),tr=n=>T.find(t=>t.id===n);
@@ -42,13 +46,13 @@ function analytics(S,p){const ts=scopeT(S,p),tid=new Set(ts.map(t=>t.id)),dmap=n
   days.push({day,yells:yd.filter(y=>y.fan).length,staff_yells:yd.filter(y=>y.staff).length,active_fans:new Set(yd.filter(y=>y.fan).map(y=>y.fan)).size,new_oshi:os.filter(o=>o.since===day).length,diaries:ds.filter(d=>dayOf(d.created_at)===day).length,gacha:gs.filter(g=>dayOf(g.created_at)===day).length})}
  const yOf=t=>ys.filter(y=>dmap.get(y.diary_id).trainee_id===t);
  const trainees=ts.map(t=>{const td=ds.filter(d=>d.trainee_id===t.id),ty=yOf(t.id),d30s=td.filter(d=>dayOf(d.created_at)>=d30);
-  return {id:t.id,name:t.name,photo_url:t.photo_url,debut:t.debut,public:t.public,oshi:os.filter(o=>o.trainee_id===t.id).length,oshi_7d:os.filter(o=>o.trainee_id===t.id&&o.since>=d7).length,
+  return {id:t.id,name:t.name,photo_url:t.photo_url,debut:t.debut,public:t.public,stage:t.stage,oshi:os.filter(o=>o.trainee_id===t.id).length,oshi_7d:os.filter(o=>o.trainee_id===t.id&&o.since>=d7).length,
    yells:ty.length,yells_7d:ty.filter(y=>dayOf(y.created_at)>=d7).length,yells_prev7d:ty.filter(y=>dayOf(y.created_at)>=d14&&dayOf(y.created_at)<d7).length,diaries:td.length,diaries_30d:d30s.length,
    diary_days_30:new Set(d30s.map(d=>dayOf(d.created_at))).size,yells_on_30d_diaries:ty.filter(y=>dayOf(dmap.get(y.diary_id).created_at)>=d30).length,
    last_diary:td.length?td.map(d=>d.created_at).sort().pop():null,hito_ok:H.filter(h=>h.trainee_id===t.id&&h.status==='approved').length,hito_saves:H.filter(h=>h.trainee_id===t.id).reduce((a,h)=>a+h.saves,0)}});
  const topHito=H.filter(h=>tid.has(h.trainee_id)&&h.status==='approved').map(h=>({body:h.body,trainee:tr(h.trainee_id).name,saves:h.saves,draws:gs.filter(g=>g.hitokoto_id===h.id).length})).sort((a,b)=>b.saves-a.saves||b.draws-a.draws).slice(0,8);
  const topDiaries=ds.filter(d=>!d.hidden&&dayOf(d.created_at)>=d30).map(d=>({id:d.id,body:d.body,created_at:d.created_at,trainee:tr(d.trainee_id).name,yells:ys.filter(y=>y.diary_id===d.id).length})).sort((a,b)=>b.yells-a.yells).slice(0,5);
- const ks=K.filter(k=>S.role==='ops'?(!p||k.agency_id===p):k.agency_id===S.agency_id);const pm={};ks.forEach(k=>{const r=pm[k.prize]||(pm[k.prize]={prize:k.prize,won:0,used:0,expired:0});r.won++;if(k.used_at)r.used++;else if(k.expires<jstDay())r.expired++});
+ const ks=K.filter(k=>S.role==='ops'?(!p||k.agency_id===p):k.agency_id===S.agency_id);const pm={};ks.forEach(k=>{const r=pm[k.prize]||(pm[k.prize]={prize:k.prize,won:0,used:0,expired:0});r.won++;if(k.used_at)r.used++;else if(recvOf(k)==='expired')r.expired++});
  const fy=ys.filter(y=>y.fan);
  return {days,trainees,topHito,topDiaries,prizes:Object.values(pm).sort((a,b)=>b.won-a.won),
   fans:{fans:new Set(os.map(o=>o.fan)).size,fans_new_7d:new Set(os.filter(o=>o.since>=d7).map(o=>o.fan)).size,active_7d:new Set(fy.filter(y=>dayOf(y.created_at)>=d7).map(y=>y.fan)).size,active_prev7d:new Set(fy.filter(y=>dayOf(y.created_at)>=d14&&dayOf(y.created_at)<d7).map(y=>y.fan)).size},today:jstDay()}}
@@ -62,7 +66,7 @@ window.DEMO_API=async function(S,a,p){await new Promise(r=>setTimeout(r,120));
   return {counts:{fans:x.fans.fans,fans_new:0,oshi:x.trainees.reduce((s,t)=>s+t.oshi,0),yells_today:today.yells+today.staff_yells,diaries_today:today.diaries,spins_today:S.role==='ops'?412:0,
    tickets_open:K.filter(k=>!k.used_at&&(!myAg||k.agency_id===myAg)).length,hito_pending:H.filter(h=>h.status==='pending'&&inScope(h.trainee_id)).length},
    days:x.days.slice(-7).map(d=>({d:d.day.slice(5).replace('-','/'),n:Math.round(d.new_oshi*1.3)})),
-   status:x.trainees.map(t=>({id:t.id,name:t.name,agency:ag(tr(t.id).agency_id).name,public:t.public,last_diary:t.last_diary,yells:t.yells,oshi:t.oshi})),today:jstDay()}}
+   status:x.trainees.map(t=>({id:t.id,name:t.name,agency:ag(tr(t.id).agency_id).name,public:t.public,stage:tr(t.id).stage,last_diary:t.last_diary,yells:t.yells,oshi:t.oshi})),today:jstDay()}}
  case 'agencies':return {agencies:A.map(a=>({...a,trainees:T.filter(t=>t.agency_id===a.id).length}))};
  case 'trainees':return {trainees:T.filter(t=>S.role==='ops'?(!p.agency_id||t.agency_id===p.agency_id):t.agency_id===myAg).map(t=>({...t,agency:ag(t.agency_id).name,oshi:O.filter(o=>o.trainee_id===t.id).length}))};
  case 'diaries':return {diaries:diaryRows(S,D.filter(d=>inScope(d.trainee_id)))};
@@ -75,10 +79,11 @@ window.DEMO_API=async function(S,a,p){await new Promise(r=>setTimeout(r,120));
  case 'prizes':return {win_rate:WIN,prizes:P.filter(x=>!myAg||x.agency_id===myAg).map(x=>({...x,agency:ag(x.agency_id).name,trainee:x.trainee_id?tr(x.trainee_id).name:null}))};
  case 'prize_save':{const agid=myAg||p.agency_id;if(p.id){const x=P.find(z=>z.id===p.id);Object.assign(x,{name:p.name,stock:p.stock,trainee_id:p.trainee_id||null,active:p.active})}else P.push({id:id(),agency_id:agid,trainee_id:p.trainee_id||null,name:p.name,stock:p.stock,active:p.active,created_at:new Date().toISOString()});return {ok:true}}
  case 'win_rate':WIN=p.value;return {ok:true};
- case 'tickets':return {tickets:K.filter(k=>S.role==='ops'?(!p.agency_id||k.agency_id===p.agency_id):k.agency_id===myAg).map(k=>({...k,agency:ag(k.agency_id).name,trainee:tr(k.trainee_id).name}))};
- case 'ticket_use':{const k=K.find(x=>x.no===p.no&&(!myAg||x.agency_id===myAg));if(!k)fail('このチケット番号はありません');if(p.used!==false&&k.usable_from>jstDay())fail(`この景品は ${k.usable_from.replace(/-/g,'/')}（デビュー日）からお渡しできます`);const was=!!k.used_at;k.used_at=p.used===false?null:new Date().toISOString();return {ok:true,no:k.no,prize:k.prize,fan:k.fan_name,was_used:was}}
+ case 'tickets':return {tickets:K.filter(k=>S.role==='ops'?(!p.agency_id||k.agency_id===p.agency_id):k.agency_id===myAg).map(k=>({...k,agency:ag(k.agency_id).name,trainee:tr(k.trainee_id).name,debut:tr(k.trainee_id).debut,stage:tr(k.trainee_id).stage,recv:recvOf(k)}))};
+ case 'ticket_use':{const k=K.find(x=>x.no===p.no&&(!myAg||x.agency_id===myAg));if(!k)fail('このチケット番号はありません');if(p.used!==false){const st=recvOf({...k,used_at:null}),d=(tr(k.trainee_id).debut||'').replace(/-/g,'/');if(st==='wait')fail(`この景品は ${d}（デビュー日）にお渡しします`);if(st==='tbd')fail('デビュー日がまだ決まっていないので、お渡しできません');if(st==='expired')fail(`受け取りはデビュー日（${d}）だけでした`)}const was=!!k.used_at;k.used_at=p.used===false?null:new Date().toISOString();return {ok:true,no:k.no,prize:k.prize,fan:k.fan_name,was_used:was}}
  case 'trainee_issue':case 'agency_issue':return {login_id:'DEMO-ID',pass:'デモなので発行しません'};
  case 'agency_save':case 'trainee_save':return {ok:true};
+ case 'trainee_stage':{const t=T.find(x=>x.id===p.id&&inScope(x.id));if(!t)fail('この操作はできません');t.stage=p.stage;if(p.stage==='left')t.public=false;return {ok:true}}
  case 'broadcast':fail('デモでは配信できません');
  }
  fail('デモではこの操作はできません')};

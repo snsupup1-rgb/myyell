@@ -179,3 +179,9 @@ alter table settings enable row level security;
 
 -- 写真置き場（だれでも見られる・アップロードは Edge Function のみ）
 insert into storage.buckets (id, name, public) values ('photos', 'photos', true) on conflict (id) do nothing;
+
+-- 候補生の状態（候補生・デビュー済み・辞めた）。辞めてもデータは消さずに分析に残す
+alter table trainees add column if not exists stage text not null default 'trainee';
+do $$ begin
+  alter table trainees add constraint trainees_stage_chk check (stage in ('trainee','debuted','left'));
+exception when duplicate_object then null; end $$;

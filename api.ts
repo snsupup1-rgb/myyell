@@ -33,6 +33,16 @@ const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b)].map((x) => x
 const b64u = (s: string) => btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s: string) => decodeURIComponent(escape(atob(s.replace(/-/g, "+").replace(/_/g, "/"))));
 function jstNow() { return new Date(Date.now() + 9 * 3600e3); }
+// 景品の受け取り：デビュー日の当日だけ。デビューせずに辞めた子の景品は、事務所のライブがある日に無料で渡す
+// used=使用済み / live=ライブの日に受け取り / tbd=デビュー日未定 / wait=デビュー日まで待ち / ready=今日受け取れる / expired=デビュー日を過ぎた
+function recvState(k: { used_at?: unknown; debut?: string | null; stage?: string | null }, today = jstDay()) {
+  if (k.used_at) return "used";
+  if (!k.stage || k.stage === "left") return "live";
+  if (!k.debut) return "tbd";
+  if (today < k.debut) return "wait";
+  return today === k.debut ? "ready" : "expired";
+}
+const STAGES = ["trainee", "debuted", "left"];
 function jstDay(offsetDays = 0) { const d = jstNow(); d.setUTCDate(d.getUTCDate() + offsetDays); return d.toISOString().slice(0, 10); }
 function randStr(n: number, abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789") {
   const r = crypto.getRandomValues(new Uint8Array(n)); let s = "";
@@ -165,7 +175,7 @@ async function publicTrainees() {
     select t.id, t.name, t.debut, t.pr, t.photo_url, t.color, a.name as agency, a.id as agency_id,
       (select count(*)::int from diaries d where d.trainee_id = t.id and not d.hidden) as diaries
     from trainees t join agencies a on a.id = t.agency_id
-    where t.public and a.active order by t.debut nulls last, t.sort, t.created_at`;
+    where t.public and t.stage <> 'left' and a.active order by t.debut nulls last, t.sort, t.created_at`;
 }
 async function diaryList(opts: { traineeIds?: string[]; fanId?: string; staffKey?: string; includeHidden?: boolean; limit?: number; before?: string }) {
   const lim = Math.min(Math.max(opts.limit ?? 30, 1), 100);
@@ -206,7 +216,7 @@ async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
     case "oshi": {
       const tid = uuid(p.trainee_id);
       if (p.on) {
-        const [t] = await sql`select t.id from trainees t join agencies a on a.id = t.agency_id where t.id = ${tid} and t.public and a.active`;
+        const [t] = await sql`select t.id from trainees t join agencies a on a.id = t.agency_id where t.id = ${tid} and t.public and t.stage <> 'left' and a.active`;
         if (!t) fail(404, "この候補生は見つかりません");
         const row = await sql.begin(async (tx) => {
           const [have] = await tx`select since, oshi_no from oshi where fan_id = ${fan.id} and trainee_id = ${tid}`;
@@ -232,11 +242,12 @@ async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
     case "collection": {
       const items = await sql`
         select c.id, c.body, c.ticket_no, c.created_at, c.trainee_id, t.name as trainee, t.photo_url as trainee_photo, t.color,
-          k.prize, k.expires, k.usable_from, k.used_at, k.won_at, a.name as agency
+          k.prize, k.expires, k.usable_from, k.used_at, k.won_at, a.name as agency, t.debut, t.stage
         from collection c left join trainees t on t.id = c.trainee_id left join tickets k on k.no = c.ticket_no
         left join agencies a on a.id = k.agency_id
         where c.fan_id = ${fan.id} order by c.created_at desc limit 200`;
-      return { items };
+      const today = jstDay();
+      return { items: items.map((i) => i.ticket_no ? { ...i, recv: recvState(i, today) } : i) };
     }
     case "register": {
       const nickname = str(p.nickname, 12, "ニックネーム");
@@ -270,15 +281,17 @@ async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
 }
 
 async function spin(fan: { id: string; name: string; nickname: string | null }) {
+  // 景品はデビュー日に渡すので、デビュー日を過ぎた推しの景品は出さない
   const oshiT = (await sql`select o.trainee_id, t.agency_id from oshi o join trainees t on t.id = o.trainee_id
-    join agencies a on a.id = t.agency_id where o.fan_id = ${fan.id} and t.public and a.active`) as unknown as { trainee_id: string; agency_id: string }[];
+    join agencies a on a.id = t.agency_id where o.fan_id = ${fan.id} and t.public and t.stage = 'trainee' and a.active
+    and (t.debut is null or t.debut >= ${jstDay()})`) as unknown as { trainee_id: string; agency_id: string }[];
   const ok = await sql`select use_spin(${fan.id}, ${jstDay()}) as ok`;
   if (!ok[0].ok) fail(400, "今日のガチャはおわりです。また明日！");
   const [{ value }] = await sql`select value from settings where key = 'win_rate'`;
   const rate = Math.min(Math.max(Number(value) || 0, 0), 1);
   const tIds = oshiT.map((o) => o.trainee_id), aIds = [...new Set(oshiT.map((o) => o.agency_id))];
   let result: Record<string, unknown> | null = null;
-  if (randUnit() < rate) {
+  if (aIds.length && randUnit() < rate) { // 当たりは推しの事務所の景品だけ
     const cands = await sql`select p.* from prizes p join agencies a on a.id = p.agency_id
       where p.active and p.stock > 0 and a.active
       ${aIds.length ? sql`and p.agency_id = any(${aIds}::uuid[]) and (p.trainee_id is null or p.trainee_id = any(${tIds}::uuid[]))` : sql``}`;
@@ -287,23 +300,23 @@ async function spin(fan: { id: string; name: string; nickname: string | null }) 
       const [{ ok: got }] = await sql`select take_prize(${pz.id}) as ok`;
       if (got) {
         const tid = pz.trainee_id ?? (oshiT.find((o) => o.agency_id === pz.agency_id)?.trainee_id ?? null);
-        // 景品の受け渡しはデビュー日から。有効期限は受け取り開始から60日
+        // 景品の受け渡しはデビュー日の当日だけ（デビュー日が変わったら、受け取り日も一緒に変わる）
         const [dt] = tid ? await sql`select debut from trainees where id = ${tid}` : [null];
-        const from = dt?.debut && dt.debut > jstDay() ? dt.debut as string : jstDay();
-        const exp = new Date(Date.parse(from + "T00:00:00Z") + 60 * 864e5).toISOString().slice(0, 10);
+        const debut = (dt?.debut as string | null) ?? null;
+        const exp = debut ?? jstDay();
         let no = "";
         for (let i = 0; i < 5; i++) {
           no = `MY-${rand4()}-${rand4()}`;
           const r = await sql`insert into tickets(no, fan_id, fan_name, agency_id, trainee_id, prize, expires, usable_from)
-            values (${no}, ${fan.id}, ${fan.nickname || fan.name}, ${pz.agency_id}, ${tid}, ${pz.name}, ${exp}, ${from}) on conflict do nothing returning no`;
+            values (${no}, ${fan.id}, ${fan.nickname || fan.name}, ${pz.agency_id}, ${tid}, ${pz.name}, ${exp}, ${debut}) on conflict do nothing returning no`;
           if (r.length) break; no = "";
         }
         if (no) {
           await sql`insert into collection(fan_id, trainee_id, ticket_no) values (${fan.id}, ${tid}, ${no})`;
-          const [tk] = await sql`select k.*, t.name as trainee, t.photo_url as trainee_photo, t.color, a.name as agency
+          const [tk] = await sql`select k.*, t.name as trainee, t.photo_url as trainee_photo, t.color, a.name as agency, t.debut, t.stage
             from tickets k left join trainees t on t.id = k.trainee_id left join agencies a on a.id = k.agency_id where k.no = ${no}`;
-          await toSheet(pz.agency_id, { type: "win", no, prize: pz.name, trainee: tk.trainee ?? "", fan: fan.nickname || fan.name, won: jstDay(), from, expires: exp });
-          result = { result: "win", ticket: tk };
+          await toSheet(pz.agency_id, { type: "win", no, prize: pz.name, trainee: tk.trainee ?? "", fan: fan.nickname || fan.name, won: jstDay(), from: debut ?? "デビュー日（未定）", expires: "当日のみ" });
+          result = { result: "win", ticket: { ...tk, recv: recvState(tk) } };
         }
       }
     }
@@ -348,7 +361,7 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
       const [ag] = await sql`select id, name, pass_hash from agencies where login_id = ${id} and active`;
       if (ag && await checkPass(pass, ag.pass_hash)) s = { r: "agency", id: ag.id, nm: ag.name };
       if (!s) {
-        const [t] = await sql`select t.id, t.name, t.agency_id, t.pass_hash from trainees t join agencies a on a.id = t.agency_id where t.login_id = ${id} and a.active`;
+        const [t] = await sql`select t.id, t.name, t.agency_id, t.pass_hash from trainees t join agencies a on a.id = t.agency_id where t.login_id = ${id} and t.stage <> 'left' and a.active`;
         if (t && await checkPass(pass, t.pass_hash)) s = { r: "trainee", id: t.id, ag: t.agency_id, nm: t.name };
       }
     }
@@ -377,7 +390,7 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
         (select count(*)::int from hitokoto h join trainees t on t.id = h.trainee_id where h.status = 'pending' ${tf}) as hito_pending`;
       const days = await sql`select to_char((created_at at time zone 'Asia/Tokyo')::date, 'MM/DD') as d, count(*)::int as n
         from fans where created_at >= now() - interval '7 days' group by 1 order by 1`;
-      const status = await sql`select t.id, t.name, a.name as agency, t.public,
+      const status = await sql`select t.id, t.name, a.name as agency, t.public, t.stage,
           (select max(created_at) from diaries d where d.trainee_id = t.id) as last_diary,
           (select count(*)::int from yells y join diaries d on d.id = y.diary_id where d.trainee_id = t.id) as yells,
           (select count(*)::int from oshi o where o.trainee_id = t.id) as oshi
@@ -405,7 +418,7 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
           (select count(*)::int from di where di.day = d.day) as diaries,
           (select count(*)::int from g where g.day = d.day) as gacha
         from d order by d.day`;
-      const trainees = await sql`select t.id, t.name, t.photo_url, t.debut, t.public,
+      const trainees = await sql`select t.id, t.name, t.photo_url, t.debut, t.public, t.stage,
           (select count(*)::int from oshi o where o.trainee_id = t.id) as oshi,
           (select count(*)::int from oshi o where o.trainee_id = t.id and o.since >= ${d7}) as oshi_7d,
           (select count(*)::int from yells y join diaries d on d.id = y.diary_id where d.trainee_id = t.id) as yells,
@@ -428,7 +441,7 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
         from diaries d join trainees t on t.id = d.trainee_id where not d.hidden and d.created_at >= ${d30 + "T00:00:00+09:00"} ${tf}
         order by yells desc, d.created_at desc limit 5`;
       const prizes = await sql`select k.prize, count(*)::int as won, count(k.used_at)::int as used,
-          count(*) filter (where k.used_at is null and k.expires < ${jstDay()})::int as expired
+          count(*) filter (where k.used_at is null and t.stage in ('trainee','debuted') and t.debut < ${jstDay()})::int as expired
         from tickets k left join trainees t on t.id = k.trainee_id where true ${ag ? sql`and k.agency_id = ${ag}` : sql``}
         group by k.prize order by won desc`;
       const [fans] = await sql`select
@@ -470,7 +483,7 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
     case "trainees": {
       need(s, "ops", "agency");
       const ag = s.r === "agency" ? s.id : (p.agency_id ? uuid(p.agency_id) : null);
-      return { trainees: await sql`select t.id, t.agency_id, a.name as agency, t.name, t.debut, t.pr, t.photo_url, t.color, t.public, t.sort, t.login_id,
+      return { trainees: await sql`select t.id, t.agency_id, a.name as agency, t.name, t.debut, t.pr, t.photo_url, t.color, t.public, t.stage, t.sort, t.login_id,
         (select count(*)::int from oshi o where o.trainee_id = t.id) as oshi
         from trainees t join agencies a on a.id = t.agency_id ${ag ? sql`where t.agency_id = ${ag}` : sql``} order by a.name, t.sort, t.created_at` };
     }
@@ -480,17 +493,26 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
       const debut = typeof p.debut === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.debut) ? p.debut : null;
       const color = typeof p.color === "string" && /^#[0-9a-fA-F]{6}$/.test(p.color) ? p.color : "#E8487D";
       const sort = Number.isFinite(Number(p.sort)) ? Math.trunc(Number(p.sort)) : 0;
-      const pub = p.public === true;
+      const stage = STAGES.includes(String(p.stage)) ? String(p.stage) : "trainee";
+      const pub = p.public === true && stage !== "left";
       const photo = p.photo ? await savePhoto(p.photo, "trainees") : null;
       if (p.id) {
-        const [r] = await sql`update trainees set agency_id = ${agencyId}, name = ${name}, pr = ${pr}, debut = ${debut}, color = ${color}, sort = ${sort}, public = ${pub}
+        const [r] = await sql`update trainees set agency_id = ${agencyId}, name = ${name}, pr = ${pr}, debut = ${debut}, color = ${color}, sort = ${sort}, public = ${pub}, stage = ${stage}
           ${photo ? sql`, photo_url = ${photo}` : sql``} where id = ${uuid(p.id)} returning id`;
         if (!r) fail(404, "候補生が見つかりません");
         return { id: r.id };
       }
-      const [r] = await sql`insert into trainees(agency_id, name, pr, debut, color, sort, public, photo_url)
-        values (${agencyId}, ${name}, ${pr}, ${debut}, ${color}, ${sort}, ${pub}, ${photo ?? ""}) returning id`;
+      const [r] = await sql`insert into trainees(agency_id, name, pr, debut, color, sort, public, stage, photo_url)
+        values (${agencyId}, ${name}, ${pr}, ${debut}, ${color}, ${sort}, ${pub}, ${stage}, ${photo ?? ""}) returning id`;
       return { id: r.id };
+    }
+    case "trainee_stage": {
+      // 事務所も、自分の候補生の「デビュー済み・辞めた」を切りかえられる。データは消さずに分析に残す
+      need(s, "ops", "agency");
+      const t = await traineeScope(s, uuid(p.id));
+      const stage = STAGES.includes(String(p.stage)) ? String(p.stage) : fail(400, "状態がちがいます");
+      await sql`update trainees set stage = ${stage}, public = ${stage === "left" ? false : sql`public`} where id = ${t.id}`;
+      return { ok: true };
     }
     case "trainee_issue": {
       need(s, "ops", "agency");
@@ -593,17 +615,25 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
     case "tickets": {
       need(s, "ops", "agency");
       const ag = s.r === "agency" ? s.id : (p.agency_id ? uuid(p.agency_id) : null);
-      return { tickets: await sql`select k.no, k.prize, k.fan_name, k.won_at, k.expires, k.usable_from, k.used_at, a.name as agency, t.name as trainee
+      const rows = await sql`select k.no, k.prize, k.fan_name, k.won_at, k.used_at, a.name as agency, t.name as trainee, t.debut, t.stage
         from tickets k left join agencies a on a.id = k.agency_id left join trainees t on t.id = k.trainee_id
-        ${ag ? sql`where k.agency_id = ${ag}` : sql``} order by k.won_at desc limit 2000` };
+        ${ag ? sql`where k.agency_id = ${ag}` : sql``} order by k.won_at desc limit 2000`;
+      const today = jstDay();
+      return { tickets: rows.map((k) => ({ ...k, recv: recvState(k, today) })) };
     }
     case "ticket_use": {
       need(s, "ops", "agency");
       const no = str(p.no, 20, "チケット番号").toUpperCase();
-      const [k] = await sql`select agency_id, prize, fan_name, used_at, usable_from from tickets where no = ${no}`;
+      const [k] = await sql`select k.agency_id, k.prize, k.fan_name, k.used_at, t.debut, t.stage
+        from tickets k left join trainees t on t.id = k.trainee_id where k.no = ${no}`;
       if (!k) fail(404, "このチケット番号はありません");
-      if (p.used !== false && k.usable_from && k.usable_from > jstDay()) fail(400, `この景品は ${String(k.usable_from).replace(/-/g, "/")}（デビュー日）からお渡しできます`);
       if (s.r === "agency" && k.agency_id !== s.id) fail(403, "ほかの事務所のチケットです");
+      if (p.used !== false) {
+        const st = recvState({ debut: k.debut, stage: k.stage }), d = String(k.debut ?? "").replace(/-/g, "/");
+        if (st === "wait") fail(400, `この景品は ${d}（デビュー日）にお渡しします`);
+        if (st === "tbd") fail(400, "デビュー日がまだ決まっていないので、お渡しできません");
+        if (st === "expired") fail(400, `受け取りはデビュー日（${d}）だけでした`);
+      }
       const used = p.used !== false;
       await sql`update tickets set used_at = ${used ? sql`now()` : null} where no = ${no}`;
       await toSheet(k.agency_id, { type: used ? "used" : "unused", no });
