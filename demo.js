@@ -22,7 +22,7 @@ HITO.forEach(([t,b,s],i)=>H.push({id:'h'+i,trainee_id:t,body:b,status:'approved'
 H.push({id:'hp1',trainee_id:'t3',body:'緊張しやすいけど、少しずつ慣れてきました。',status:'pending',saves:0,created_at:at(0,15)});
 H.push({id:'hp2',trainee_id:'t2',body:'今日はちょっと失敗したけど、明日またリベンジ！',status:'pending',saves:0,created_at:at(1,20)});
 T.forEach(t=>{for(let d=34;d>=0;d--){const growth=1+(34-d)/20;
-  if(!(t.stop&&d<t.stop)&&rnd()<t.pace){const di={id:id(),trainee_id:t.id,body:BODIES[Math.floor(rnd()*BODIES.length)],photo_url:(rnd(),t.id==='t5'?'icon.png':`diary_${t.id}_${1+D.length%3}.webp`),hidden:false,written_by:'trainee',created_at:at(d,19)};D.push(di);
+  if(!(t.stop&&d<t.stop)&&rnd()<t.pace){const di={id:id(),trainee_id:t.id,body:BODIES[Math.floor(rnd()*BODIES.length)],photo_url:(rnd(),t.id==='t5'?'icon.png':`snap_${t.id}_${1+D.length%3}.webp`),hidden:false,written_by:'trainee',created_at:at(d,19)};D.push(di);
    const n=Math.round((8+rnd()*10)*t.pop*growth);for(let k=0;k<n;k++)Y.push({diary_id:di.id,fan:'f'+Math.floor(rnd()*240),staff:null,created_at:at(Math.max(0,d-(rnd()<.2?1:0)),20)});
    if(rnd()<.6)Y.push({diary_id:di.id,fan:null,staff:'ag:'+t.agency_id,created_at:at(d,21)})}
   const no=Math.round((1.5+rnd()*2.5)*t.pop*growth);for(let k=0;k<no;k++)O.push({trainee_id:t.id,fan:'f'+Math.floor(rnd()*400),since:jstDay(now-d*DAY)});

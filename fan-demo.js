@@ -12,12 +12,12 @@ const T=[
  {id:'t4',color:'#9FB8EE',name:'月島 ユウ',agency:'STELLA BOX（架空）',agency_id:'ag2',debut:'2027-03-21',photo_url:'demo_t4.webp',pr:'元サッカー部。体力には自信あり。表情の練習をがんばり中。',
   lines:['笑顔の練習、鏡の前で100回やった！','体力だけは負けない。見ててください。','今日もエールありがとう。力になってます。']}];
 const D=[
- {photo:'diary_t1_1.webp',id:'d1',trainee_id:'t1',ago:0,h:20,body:'今日はターンの練習。先生に「軸がぶれてる」と言われて、帰ってからも部屋で練習しました。\nまだ下手だけど、昨日の自分よりは回れてる気がする。',base:40},
- {photo:'diary_t2_1.webp',id:'d2',trainee_id:'t2',ago:0,h:19,body:'ボイトレで初めて高いレが出た！\nうれしくてプロデューサーさんとハイタッチしました。',base:54},
- {photo:'diary_t3_1.webp',id:'d3',trainee_id:'t3',ago:1,h:21,body:'グループで自己紹介の練習。緊張して名前をかみました…。\nでもみんな笑ってくれて、少し楽になった。',base:23},
- {photo:'diary_t1_2.webp',id:'d4',trainee_id:'t1',ago:1,h:22,body:'筋肉痛がすごい。階段がつらい。\nでもデビューまであと少し、がんばります。',base:46},
- {photo:'diary_t2_2.webp',id:'d6',trainee_id:'t2',ago:1,h:18,body:'今日は少し声がかれてしまった。のどを休めながら、ダンスの復習をしました。',base:42},
- {photo:'diary_t4_1.webp',id:'d5',trainee_id:'t4',ago:3,h:20,body:'表情の練習。笑うと目が細くなるのがコンプレックスだったけど、先生にほめられた。',base:32}];
+ {photo:'snap_t1_1.webp',id:'d1',trainee_id:'t1',ago:0,h:20,body:'今日はターンの練習。先生に「軸がぶれてる」と言われて、帰ってからも部屋で練習しました。\nまだ下手だけど、昨日の自分よりは回れてる気がする。',base:40},
+ {photo:'snap_t2_2.webp',id:'d2',trainee_id:'t2',ago:0,h:19,body:'ボイトレで初めて高いレが出た！\nうれしくてプロデューサーさんとハイタッチしました。',base:54},
+ {photo:'snap_t3_1.webp',id:'d3',trainee_id:'t3',ago:1,h:21,body:'グループで自己紹介の練習。緊張して名前をかみました…。\nでもみんな笑ってくれて、少し楽になった。',base:23},
+ {photo:'snap_t1_2.webp',id:'d4',trainee_id:'t1',ago:1,h:22,body:'筋肉痛がすごい。階段がつらい。\nでもデビューまであと少し、がんばります。',base:46},
+ {photo:'snap_t2_3.webp',id:'d6',trainee_id:'t2',ago:1,h:18,body:'今日は少し声がかれてしまった。のどを休めながら、ダンスの復習をしました。',base:42},
+ {photo:'snap_t4_1.webp',id:'d5',trainee_id:'t4',ago:3,h:20,body:'表情の練習。笑うと目が細くなるのがコンプレックスだったけど、先生にほめられた。',base:32}];
 // お詫びガチャの景品（推しが辞めたとき。ふだんより豪華）
 const OWABI={ag1:'チェキ券5枚＋ライブ無料券',ag2:'チェキ券5枚＋ライブ無料券'};
 const PRIZES={ag1:['サイン入りポストカード','ライブ招待（ペア）','直筆メッセージカード'],ag2:['限定スマホ壁紙','サイン入りポストカード']};
