@@ -64,6 +64,16 @@ textarea.inp{min-height:110px;resize:vertical;line-height:1.7}
 .bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:10px}
 .bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:11px;color:var(--sub);height:100%}
 .bars i{display:block;width:100%;max-width:34px;background:var(--pink);border-radius:6px 6px 2px 2px;min-height:2px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.chart h3{margin:0 0 2px;font-size:14px}.chart .sum{font-size:12px;color:var(--sub);margin-bottom:6px}
+.chart svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--sub);margin-bottom:4px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.kpi .card small{display:block;font-size:11.5px;margin-top:2px}
+.up{color:#1E6B3A;font-weight:700}.down{color:#B4231F;font-weight:700}
+.meter{height:8px;background:#F3E6EE;border-radius:4px;overflow:hidden;min-width:80px}.meter i{display:block;height:100%;background:var(--pink);border-radius:4px}
+.pts{margin:0;padding-left:20px;line-height:1.9}
+.demo-bar{background:#FFF1D6;color:#7A5410;font-weight:700;font-size:12.5px;text-align:center;padding:7px 10px}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:#fff;font-size:12px;border-radius:8px;padding:6px 9px;z-index:70;display:none;white-space:nowrap}
 pre.code{background:#2A1F2D;color:#FCE9F1;border-radius:10px;padding:12px;font-size:11.5px;overflow:auto;white-space:pre}
 @media (max-width:700px){.side{max-width:none;flex-basis:100%;flex-direction:row;flex-wrap:wrap;padding:10px}.side .brand,.side .who{padding:4px 6px}.side button.nav{width:auto;padding:8px 10px;min-height:38px}.side .out{margin:0}.main{padding:16px 14px 50px}}
 </style>
@@ -80,12 +90,14 @@ const $=id=>document.getElementById(id);
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)}
 let SESS=null;try{SESS=JSON.parse(sessionStorage.getItem('myyell_sess')||'null')}catch(_){}
 let TAB='',CACHE={};
+const DEMO=(new URLSearchParams(location.search).get('demo')||'').replace(/[^a-z]/g,'');
 async function api(a,p={}){
+ if(DEMO){if(a==='login')throw new Error('デモではログインしません');try{return await window.DEMO_API(SESS,a,p)}catch(e){throw new Error(e.message)}}
  const r=await fetch(C.API_URL,{method:'POST',headers:{'content-type':'application/json','x-session':SESS?.token||''},body:JSON.stringify({...p,a})});
  const j=await r.json().catch(()=>({error:'通信できませんでした'}));
  if(r.status===401&&a!=='login'){logout(j.error);throw new Error(j.error)}
  if(!r.ok)throw new Error(j.error||'うまくいきませんでした');return j}
-function logout(msg){SESS=null;try{sessionStorage.removeItem('myyell_sess')}catch(_){}CACHE={};showLogin(msg)}
+function logout(msg){if(DEMO){location.href='kanri.html?demo='+DEMO;return}SESS=null;try{sessionStorage.removeItem('myyell_sess')}catch(_){}CACHE={};showLogin(msg)}
 const jst=iso=>{if(!iso)return '';const d=new Date(new Date(iso).getTime()+9*3600e3);return d.toISOString().slice(0,16).replace('T',' ').replace(/-/g,'/')};
 const day=iso=>jst(iso).slice(0,10);
 function ago(iso){if(!iso)return null;return Math.floor((Date.now()-new Date(iso).getTime())/864e5)}
@@ -98,8 +110,8 @@ function showLogin(msg){$('app').innerHTML=`<div class="login"><div style="text-
  <p class="note" style="text-align:center">IDとパスワードは運営（BizLab）または事務所からお渡ししています。</p></div>`;
  $('lf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const j=await api('login',{id:$('lid').value.trim(),pass:$('lpw').value});SESS=j;try{sessionStorage.setItem('myyell_sess',JSON.stringify(j))}catch(_){}TAB='';shell()}catch(err){showLogin(err.message)}}}
 
-const NAV={ops:[['dash','ダッシュボード'],['agencies','事務所'],['trainees','候補生'],['diaries','日記'],['hito','ひとこと'],['prizes','ガチャ・景品'],['tickets','チケット台帳'],['broadcast','配信']],
- agency:[['dash','ダッシュボード'],['trainees','候補生'],['diaries','日記・裏方エール'],['hito','ひとこと'],['prizes','景品'],['tickets','チケット台帳']],
+const NAV={ops:[['dash','ダッシュボード'],['analytics','データ分析'],['agencies','事務所'],['trainees','候補生'],['diaries','日記'],['hito','ひとこと'],['prizes','ガチャ・景品'],['tickets','チケット台帳'],['broadcast','配信']],
+ agency:[['dash','ダッシュボード'],['analytics','データ分析'],['trainees','候補生'],['diaries','日記・裏方エール'],['hito','ひとこと'],['prizes','景品'],['tickets','チケット台帳']],
  trainee:[['write','日記を書く'],['hito','ひとこと']]};
 const ROLE={ops:'BizLab運営',agency:'事務所',trainee:'候補生'};
 function shell(){const nav=NAV[SESS.role];if(!TAB)TAB=nav[0][0];
@@ -129,6 +141,50 @@ const P={
   <h2>候補生のようす</h2><div class="tblbox"><table><tr><th>名前</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>最後の日記</th><th>エール</th><th>推し登録</th><th>公開</th></tr>
   ${j.status.map(t=>{const a=ago(t.last_diary);return `<tr><td><b>${esc(t.name)}</b></td>${SESS.role==='ops'?`<td>${esc(t.agency)}</td>`:''}<td>${t.last_diary?(a===0?'今日':a+'日前'):'まだ'} ${a==null||a>=2?'<span class="tag warn">日記が止まり中</span>':'<span class="tag ok">順調</span>'}</td><td>${t.yells}</td><td>${t.oshi}</td><td>${t.public?'<span class="tag ok">公開中</span>':'<span class="tag off">準備中</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">候補生がまだいません</td></tr>'}</table></div>
   <p class="note">日記が2日以上止まった子には、早めに声をかけましょう。</p>`},
+
+ async analytics(){
+  const ag=SESS.role==='ops'?await api('agencies'):{agencies:[]};
+  const j=await api('analytics',{agency_id:SESS.role==='ops'?(CACHE.anag||undefined):undefined});CACHE.an=j;
+  const D=j.days,sum=(k,n=7)=>D.slice(-n).reduce((a,d)=>a+d[k],0),prev=(k)=>D.slice(-14,-7).reduce((a,d)=>a+d[k],0);
+  const delta=(now,before)=>{if(!before&&!now)return '<small>先週と同じ</small>';if(!before)return '<small class="up">先週 0 → 今週 '+now+'</small>';const r=Math.round((now-before)/before*100);return `<small class="${r>=0?'up':'down'}">先週より ${r>=0?'+':''}${r}%</small>`};
+  const F=j.fans,T=j.trainees;
+  const pts=[];
+  T.forEach(t=>{const a=t.last_diary?Math.floor((Date.parse(j.today)-Date.parse(day(t.last_diary).replace(/\//g,'-')))/864e5):null;if(t.public&&(a==null||a>=2))pts.push(`<b>${esc(t.name)}</b> の日記が${a==null?'まだありません':a+'日止まっています'}。声をかけてみましょう`)});
+  const up=[...T].filter(t=>t.yells_7d>t.yells_prev7d).sort((a,b)=>(b.yells_7d-b.yells_prev7d)-(a.yells_7d-a.yells_prev7d))[0];if(up)pts.push(`エールがいちばん伸びたのは <b>${esc(up.name)}</b>（先週 ${up.yells_prev7d} → 今週 ${up.yells_7d}）`);
+  const down=[...T].filter(t=>t.yells_prev7d>0&&t.yells_7d<t.yells_prev7d*.8).sort((a,b)=>(a.yells_7d/a.yells_prev7d)-(b.yells_7d/b.yells_prev7d))[0];if(down)pts.push(`<b>${esc(down.name)}</b> のエールが先週より減っています（${down.yells_prev7d} → ${down.yells_7d}）。日記の回数を見てみましょう`);
+  const on=[...T].sort((a,b)=>b.oshi_7d-a.oshi_7d)[0];if(on&&on.oshi_7d)pts.push(`今週いちばん推し登録が増えたのは <b>${esc(on.name)}</b>（+${on.oshi_7d}人）`);
+  {const few=T.filter(t=>t.public&&t.hito_ok<5);if(few.length)pts.push(`ひとことが少なめ：${few.map(t=>`<b>${esc(t.name)}</b>（${t.hito_ok}個）`).join('、')}。1人10個くらいあると、同じ言葉が続きにくくなります`)}
+  const ex=j.prizes.reduce((a,p)=>a+p.expired,0);if(ex)pts.push(`期限切れのチケットが ${ex}枚 あります`);
+  const per=t=>t.diaries_30d?Math.round(t.yells_on_30d_diaries/t.diaries_30d*10)/10:0;const maxOshi=Math.max(1,...T.map(t=>t.oshi));
+  return `<div class="row" style="justify-content:space-between"><h1>データ分析</h1>${SESS.role==='ops'?`<div class="row"><label for="anag"><b>事務所</b></label><select class="inp" id="anag" style="width:auto"><option value="">すべて</option>${ag.agencies.map(a=>`<option value="${a.id}" ${CACHE.anag===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>`:''}</div>
+  <p class="note" style="margin-top:-6px">直近30日（${D[0].day.slice(5).replace('-','/')}〜${D[D.length-1].day.slice(5).replace('-','/')}）。「今週」は今日までの7日間です。</p>
+  <div class="kpi">
+   <div class="card"><b>${F.fans}</b><span>推してくれているファン</span><small class="up">今週 +${F.fans_new_7d}人</small></div>
+   <div class="card"><b>${F.active_7d}</b><span>今週エールをくれたファン</span>${delta(F.active_7d,F.active_prev7d)}</div>
+   <div class="card"><b>${sum('yells')}</b><span>今週のエール</span>${delta(sum('yells'),prev('yells'))}</div>
+   <div class="card"><b>${sum('new_oshi')}</b><span>今週の推し登録</span>${delta(sum('new_oshi'),prev('new_oshi'))}</div>
+   <div class="card"><b>${sum('diaries')}</b><span>今週の日記</span>${delta(sum('diaries'),prev('diaries'))}</div>
+   <div class="card"><b>${sum('gacha')}</b><span>今週のガチャ（推しのひとこと・景品）</span>${delta(sum('gacha'),prev('gacha'))}</div></div>
+  <h2>今週のポイント</h2><div class="card">${pts.length?`<ul class="pts">${pts.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">気になるところはありません。この調子です。</p>'}</div>
+  <h2>毎日の動き（30日）</h2><div class="charts">
+   ${chart(D,[['yells','#E8487D','ファン'],['staff_yells','#7B61C9','裏方']],'エール',`30日で ${sum('yells',30)+sum('staff_yells',30)}（うち裏方 ${sum('staff_yells',30)}）`)}
+   ${chart(D,[['new_oshi','#C2335F','推し登録']],'新しい推し登録',`30日で ${sum('new_oshi',30)}人`)}
+   ${chart(D,[['active_fans','#E8487D','ファン']],'エールをくれたファン（1日あたり）',`1日平均 ${Math.round(sum('active_fans',30)/30)}人`)}
+   ${chart(D,[['diaries','#7B61C9','日記']],'書かれた日記',`30日で ${sum('diaries',30)}件`)}</div>
+  <h2>候補生ごと</h2><div class="tblbox"><table style="min-width:860px"><tr><th>名前</th><th>推し登録</th><th>今週のエール</th><th>日記を書いた日（30日中）</th><th>1日記あたりのエール</th><th>最後の日記</th><th>ひとこと（保存数）</th></tr>
+  ${T.map(t=>{const a=t.last_diary?Math.floor((Date.parse(j.today)-Date.parse(day(t.last_diary).replace(/\//g,'-')))/864e5):null;
+   return `<tr><td><div class="row" style="flex-wrap:nowrap;white-space:nowrap">${t.photo_url?`<img class="av" src="${esc(t.photo_url)}" alt="">`:''}<b>${esc(t.name)}</b></div></td>
+   <td><div class="row" style="flex-wrap:nowrap"><b>${t.oshi}</b><div class="meter" style="width:80px"><i style="width:${Math.round(t.oshi/maxOshi*100)}%"></i></div><span class="up" style="font-size:11.5px">+${t.oshi_7d}</span></div></td>
+   <td><b>${t.yells_7d}</b> ${t.yells_prev7d?(t.yells_7d>=t.yells_prev7d?'<span class="up">▲':'<span class="down">▼')+' 先週'+t.yells_prev7d+'</span>':''}</td>
+   <td><div class="row" style="flex-wrap:nowrap"><div class="meter" style="width:90px"><i style="width:${Math.round(t.diary_days_30/30*100)}%;background:var(--lav)"></i></div>${t.diary_days_30}日</div></td>
+   <td>${per(t)}</td><td>${a==null?'<span class="tag warn">まだ</span>':a===0?'今日':a+'日前'} ${a!=null&&a>=2?'<span class="tag warn">止まり中</span>':''}</td><td>${t.hito_ok}個（${t.hito_saves}）</td></tr>`}).join('')||'<tr><td colspan="7" class="note">候補生がまだいません</td></tr>'}</table></div>
+  <p class="note">日記を書く日が多い子ほど、エールと推し登録が伸びやすくなります。</p>
+  <div class="charts" style="margin-top:6px"><div><h2>響いたひとこと</h2><div class="tblbox"><table><tr><th>ひとこと</th><th>保存</th><th>出た回数</th></tr>
+   ${j.topHito.map(h=>`<tr><td>「${esc(h.body)}」<br><span class="note">${esc(h.trainee)}</span></td><td><b>${h.saves}</b></td><td>${h.draws}</td></tr>`).join('')||'<tr><td colspan="3" class="note">まだありません</td></tr>'}</table></div>
+   <p class="note">ファンが画像を保存した回数の多い順です。響いた言葉の書き方をまねすると、ほかの子のひとことも作りやすくなります。</p></div>
+  <div><h2>エールが多かった日記（30日）</h2>${j.topDiaries.map(d=>`<div class="card dy"><div class="hd"><b>${esc(d.trainee)}</b><span class="note">${jst(d.created_at)}</span><b style="margin-left:auto;color:var(--pinkd)">エール ${d.yells}</b></div><p style="margin:0">${esc(d.body)}</p></div>`).join('')||'<p class="note">まだありません</p>'}</div></div>
+  <h2>景品チケット</h2><div class="tblbox"><table><tr><th>景品</th><th>当たり</th><th>使用済み</th><th>未使用</th><th>期限切れ</th></tr>
+  ${j.prizes.map(p=>`<tr><td><b>${esc(p.prize)}</b></td><td>${p.won}</td><td>${p.used}</td><td>${p.won-p.used-p.expired}</td><td>${p.expired?`<span class="tag warn">${p.expired}</span>`:0}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだ当たりは出ていません</td></tr>'}</table></div>`},
 
  async agencies(){const j=await api('agencies');CACHE.agencies=j.agencies;
   return `<div class="row" style="justify-content:space-between"><h1>事務所</h1><button class="btn" data-agedit="">事務所を追加</button></div>
@@ -193,6 +249,15 @@ const P={
  async broadcast(){return `<h1>配信</h1><div class="card"><div class="f"><label for="bc">公式LINEの友だち全員に送るメッセージ</label><textarea class="inp" id="bc" maxlength="500"></textarea></div>
   <button class="btn" id="bcsend">全員に送る</button><p class="note">送ったメッセージは取り消せません。送る前に内容をよく確認してください。LINEの無料メッセージ数を使います。</p></div>`}
 };
+function chart(D,series,title,sumTxt){const W=600,H=190,L=40,R=8,TP=12,B=30,n=D.length,bw=(W-L-R)/n;
+ const tot=D.map(d=>series.reduce((a,[k])=>a+d[k],0));const mx=Math.max(1,...tot);const st=Math.pow(10,Math.floor(Math.log10(mx)));let top=Math.ceil(mx/st)*st;if(top%2)top+=st;
+ const y=v=>TP+(H-TP-B)*(1-v/top);let g=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#D9C8D2"/><line x1="${L}" x2="${W-R}" y1="${y(top/2)}" y2="${y(top/2)}" stroke="#F1E6EC" stroke-dasharray="3 3"/>
+ <text x="${L-6}" y="${y(top)+4}" text-anchor="end" font-size="15" fill="#6B5F70">${top}</text><text x="${L-6}" y="${y(top/2)+4}" text-anchor="end" font-size="15" fill="#6B5F70">${top/2}</text><text x="${L-6}" y="${y(0)+4}" text-anchor="end" font-size="15" fill="#6B5F70">0</text>`;
+ D.forEach((d,i)=>{let base=0;const x=L+i*bw+1,w=Math.max(2,bw-2);const tip=`${+d.day.slice(5,7)}/${+d.day.slice(8)}　`+series.map(([k,,lab])=>`${lab} ${d[k]}`).join('・');
+  series.forEach(([k,c],si)=>{const v=d[k];if(!v)return;const y1=y(base+v),y0=y(base);const h=Math.max(1,y0-y1-(si?2:0));g+=`<rect x="${x}" y="${y1}" width="${w}" height="${h}" rx="${si===series.length-1||series.length===1?2:0}" fill="${c}"/>`;base+=v});
+  g+=`<rect x="${L+i*bw}" y="${TP}" width="${bw}" height="${H-TP-B}" fill="transparent" data-tip="${esc(tip)}"/>`;
+  if(i%7===n%7||i===n-1)g+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="15" fill="#6B5F70">${+d.day.slice(5,7)}/${+d.day.slice(8)}</text>`});
+ return `<div class="card chart"><h3>${esc(title)}</h3><div class="sum">${esc(sumTxt)}</div>${series.length>1?`<div class="legend">${series.map(([,c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`:''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}の30日の推移">${g}</svg></div>`}
 const TOPICS=['今日いちばんがんばったこと','先生に言われてうれしかったこと','いま練習していること','デビューの日にやりたいこと','今日の小さな成長','くやしかったこと、明日やること','最近ハマっているもの','応援してくれる人へのひとこと'];
 const TOPIC=()=>TOPICS[Math.floor((Date.now()+9*3600e3)/864e5)%TOPICS.length];
 
@@ -275,9 +340,14 @@ document.addEventListener('click',async e=>{const T=e.target;
   const nm=SESS.role==='ops'?((CACHE.agencies||[]).find(x=>x.id===CACHE.tkag)?.name||'全事務所'):SESS.name;a.download=`チケット台帳_${nm}.csv`;document.body.appendChild(a);a.click();a.remove();return}
  if(b.id==='bcsend'){const text=$('bc').value.trim();if(!text){toast('メッセージを入れてください');return}if(!confirm('公式LINEの友だち全員に送ります。取り消せません。送りますか？'))return;await run(()=>api('broadcast',{text}),'送りました',false);return}
 });
-document.addEventListener('change',e=>{if(e.target.id==='tkag'){CACHE.tkag=e.target.value;page()}
+const TIP=document.createElement('div');TIP.className='tip';document.body.appendChild(TIP);
+document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){TIP.style.display='none';return}TIP.textContent=t.dataset.tip;TIP.style.display='block';const x=Math.min(e.clientX+12,innerWidth-TIP.offsetWidth-8);TIP.style.left=x+'px';TIP.style.top=(e.clientY-36)+'px'});
+document.addEventListener('touchstart',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){TIP.style.display='none';return}const r=t.getBoundingClientRect();TIP.textContent=t.dataset.tip;TIP.style.display='block';TIP.style.left=Math.max(8,Math.min(r.left,innerWidth-TIP.offsetWidth-8))+'px';TIP.style.top=(r.top-36)+'px'},{passive:true});
+document.addEventListener('change',e=>{if(e.target.id==='tkag'){CACHE.tkag=e.target.value;page()}if(e.target.id==='anag'){CACHE.anag=e.target.value;page()}
  if(e.target.id==='pa'){const ag=e.target.value;document.querySelectorAll('#pt option[data-ag]').forEach(o=>{o.hidden=o.dataset.ag!==ag});if($('pt').selectedOptions[0]?.hidden)$('pt').value=''}});
-if(!C.API_URL)$('app').innerHTML='<div class="login"><p class="note">設定がまだです（config.js）</p></div>';
+if(DEMO){const ops=DEMO==='ops';SESS={role:ops?'ops':'agency',name:ops?'BizLab運営（デモ）':'HIKARIZE（架空）',agency_id:ops?null:'ag1',token:'demo'};
+ const sc=document.createElement('script');sc.src='demo.js';sc.onload=()=>{const b=document.createElement('div');b.className='demo-bar';b.textContent='デモ画面です。数字・名前はすべて架空で、操作しても保存されません';document.body.prepend(b);TAB=ops?'dash':'analytics';shell()};document.head.appendChild(sc)}
+else if(!C.API_URL)$('app').innerHTML='<div class="login"><p class="note">設定がまだです（config.js）</p></div>';
 else if(SESS)api('me').then(()=>shell()).catch(()=>{});else showLogin();
 </script>
 </body>

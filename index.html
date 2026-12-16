@@ -241,12 +241,12 @@ document.addEventListener('click',async e=>{
   try{const j=await api('yell',{diary_id:id});for(const k in DCACHE)DCACHE[k].list.forEach(x=>{if(x.id===id){x.mine=true;x.yells=j.yells}});B.stats.yells+=j.ok?1:0;toast('エールを送りました');rerender()}catch(err){toast(err.message)}return}
  const mo=e.target.closest('[data-more]');if(mo){const k=mo.dataset.more;mo.disabled=true;try{await loadDiaries(k,DCACHE[k].p,true);rerender()}catch(err){toast(err.message)}return}
  if(e.target.closest('#spin'))return spin();
- const hs=e.target.closest('[data-hs]');if(hs&&HITO){const sh=hs.dataset.hs,k=sh==='round'?'rd':'sq';if(!HITO[k])HITO[k]=await hitoDraw(HITO.t,HITO.l,sh,HITO.d);const im=document.getElementById('hitoImg');if(im){im.src=HITO[k].toDataURL('image/png');im.classList.toggle('rd',sh==='round')}hitoSave(HITO[k],`hitokoto_${sh}.png`,document.getElementById('hitoMsg'));return}
+ const hs=e.target.closest('[data-hs]');if(hs&&HITO){const sh=hs.dataset.hs,k=sh==='round'?'rd':'sq';if(!HITO[k])HITO[k]=await hitoDraw(HITO.t,HITO.l,sh,HITO.d);const im=document.getElementById('hitoImg');if(im){im.src=HITO[k].toDataURL('image/png');im.classList.toggle('rd',sh==='round')}hitoSave(HITO[k],`hitokoto_${sh}.png`,document.getElementById('hitoMsg')).then(ok=>{if(ok&&HITO.cid&&!HITO.saved){HITO.saved=1;api('saved',{id:HITO.cid}).catch(()=>{})}});return}
  if(e.target.closest('#tkSave')&&TK){hitoSave(TK.c,`ticket_${TK.tk.no}.png`,document.getElementById('tkMsg'));return}
  const tkb=e.target.closest('[data-tk]');if(tkb){const c=COLL[+tkb.dataset.tk];if(c)tkShow({no:c.ticket_no,prize:c.prize,trainee_id:c.trainee_id,trainee:c.trainee,trainee_photo:c.trainee_photo,agency:c.agency,won_at:c.won_at,expires:c.expires,used_at:c.used_at,fan_name:B.fan.name});return}
  const ko=e.target.closest('[data-ko]');if(ko){e.preventDefault();koShow(tr(ko.dataset.ko));return}
  const ks=e.target.closest('[data-ks]');if(ks&&KO){const sh=ks.dataset.ks,k=sh==='round'?'rd':'sq';if(!KO[k])KO[k]=await koDraw(KO.t,sh);const im=document.getElementById('koImg');if(im){im.src=KO[k].toDataURL('image/png');im.classList.toggle('rd',sh==='round')}hitoSave(KO[k],`kosan_${sh}.png`,document.getElementById('koMsg'));return}
- const hc=e.target.closest('[data-hc]');if(hc){const c=COLL[+hc.dataset.hc];if(c)hitoShow(tr(c.trainee_id)||{id:c.trainee_id,name:c.trainee,photo_url:c.trainee_photo,color:c.color,agency:''},c.body,slash(jstYmd(c.created_at)));return}
+ const hc=e.target.closest('[data-hc]');if(hc){const c=COLL[+hc.dataset.hc];if(c)hitoShow(tr(c.trainee_id)||{id:c.trainee_id,name:c.trainee,photo_url:c.trainee_photo,color:c.color,agency:''},c.body,slash(jstYmd(c.created_at)),+c.id);return}
  if(e.target.closest('#copy')){try{await navigator.clipboard.writeText(B.fan.invite_code);toast('コピーしました')}catch(_){toast('コードを長押ししてコピーしてください')}return}
  if(e.target.closest('#share')){const url=(C.APP_URL||location.href.split('#')[0].split('?')[0])+(String(C.APP_URL||'').includes('?')?'&':'?')+'invite='+encodeURIComponent(B.fan.invite_code);
   const text=`デビュー前のアイドルを無料で応援できる「Myエール」！紹介コード ${B.fan.invite_code} を入れるとガチャが1回ふえるよ\n${url}`;
@@ -260,7 +260,7 @@ async function spin(){if(!B.spinsLeft||busy)return;busy=true;const mc=document.g
  const wait=new Promise(r=>setTimeout(r,1300));let j;try{j=await api('spin')}catch(err){await wait;busy=false;toast(err.message);B=await api('boot').catch(()=>B);rerender();return}
  await wait;busy=false;B.spinsLeft=j.spinsLeft;B.stats.spins++;COLL=null;
  if(j.result==='win'){tkShow({...j.ticket,fan_name:j.ticket.fan_name||B.fan.name});return}
- if(j.hitokoto){const h=j.hitokoto;hitoShow(tr(h.trainee_id)||{id:h.trainee_id,name:h.trainee,photo_url:h.trainee_photo,color:h.color,agency:''},h.body,slash(j.date));return}
+ if(j.hitokoto){const h=j.hitokoto;hitoShow(tr(h.trainee_id)||{id:h.trainee_id,name:h.trainee,photo_url:h.trainee_photo,color:h.color,agency:''},h.body,slash(j.date),j.collection_id);return}
  document.getElementById('mbox').innerHTML='<span class="kind msg">ハズレ</span><p style="font-size:16px;margin:12px 0">また明日も回してね</p><button class="btn wide" id="mclose">とじる</button>';document.getElementById('modal').classList.add('on')}
 
 const loadImg=src=>new Promise((ok,ng)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=ng;i.src=src});
@@ -287,9 +287,10 @@ async function hitoDraw(t,txt,shape,dateStr){await fonts();
  x.font=`700 18px 'Noto Sans JP',sans-serif`;x.fillStyle='#C2335F';x.fillText('Myエール',S/2,R?S-64:S-34);
  x.restore();return c}
 async function hitoSave(c,name,msgEl){const blob=await new Promise(r=>c.toBlob(r,'image/png'));const file=new File([blob],name,{type:'image/png'});
- try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
- try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
- if(msgEl)msgEl.textContent='保存できなかったときは、画像を長押しして保存してください。'}
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return true}}catch(e){if(e&&e.name==='AbortError')return false}
+ if(msgEl)msgEl.textContent='保存できなかったときは、画像を長押しして保存してください。';
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();return true}catch(e){}
+ return false}
 async function koDraw(t,shape){await fonts();
  const o=oshiSince(t.id);
  const S2=720,c=document.createElement('canvas');c.width=c.height=S2;const x=c.getContext('2d');const R=shape==='round';
@@ -341,7 +342,7 @@ async function tkShow(tk){TK={tk,c:null};
  document.getElementById('mbox').innerHTML=`<span class="kind win">当たり！ チケットが届きました</span><img class="hito" id="tkImg" alt="当選チケット ${esc(tk.prize)} 番号${esc(tk.no)}" style="max-width:100%;border-radius:14px"><div class="sv"><button class="btn" id="tkSave">チケットを保存</button></div><p class="note" id="tkMsg" style="margin:8px 0 0">画像を保存して、受け取りのときに見せてください。番号は事務所の台帳に記録されています。</p><button class="btn ghost wide" id="mclose" style="margin-top:10px">とじる</button>`;
  document.getElementById('modal').classList.add('on');TK.c=await tkDraw(tk);const im=document.getElementById('tkImg');if(im)im.src=TK.c.toDataURL('image/png')}
 let HITO=null;
-async function hitoShow(t,l,dateStr){HITO={t,l,d:dateStr,sq:null,rd:null};
+async function hitoShow(t,l,dateStr,cid){HITO={t,l,d:dateStr,sq:null,rd:null,cid};
  document.getElementById('mbox').innerHTML=`<span class="kind msg">推しのひとこと</span><img class="hito" id="hitoImg" alt="${esc(t.name)}のひとこと「${esc(l)}」"><div class="sv"><button class="btn" data-hs="square">四角で保存</button><button class="btn ghost" data-hs="round">丸で保存</button></div><p class="note" id="hitoMsg" style="margin:8px 0 0">待ち受けやキーホルダーのアプリに使えます</p><button class="btn ghost wide" id="mclose" style="margin-top:10px">とじる</button>`;
  document.getElementById('modal').classList.add('on');
  HITO.sq=await hitoDraw(t,l,'square',dateStr);const im=document.getElementById('hitoImg');if(im)im.src=HITO.sq.toDataURL('image/png')}
