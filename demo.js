@@ -28,7 +28,7 @@ P.push({id:'p1',agency_id:'ag1',trainee_id:null,name:'サイン入りポスト�
  {id:'p3',agency_id:'ag1',trainee_id:null,name:'直筆メッセージカード',stock:0,active:true,created_at:at(30,10)},{id:'p4',agency_id:'ag2',trainee_id:null,name:'限定スマホ壁紙',stock:50,active:true,created_at:at(25,10)});
 const FN=['ゆい','みさき','さき','あや','りな','まい','かな','ももか','ひな','なつみ'];
 for(let i=0;i<26;i++){const p=P[Math.floor(rnd()*P.length)];const d=Math.floor(rnd()*70);const t=p.trainee_id||T.filter(x=>x.agency_id===p.agency_id)[Math.floor(rnd()*(p.agency_id==='ag1'?3:1))].id;
- K.push({no:'MY-'+String(Math.floor(rnd()*1e4)).padStart(4,'0')+'-'+String(Math.floor(rnd()*1e4)).padStart(4,'0'),prize:p.name,agency_id:p.agency_id,trainee_id:t,fan_name:FN[i%FN.length]+'（架空）',won_at:at(d,13),expires:jstDay(Date.parse(at(d,13))+60*DAY),used_at:rnd()<.55?at(Math.max(0,d-3),15):null})}
+ {const deb=tr(t).debut;K.push({no:'MY-'+String(Math.floor(rnd()*1e4)).padStart(4,'0')+'-'+String(Math.floor(rnd()*1e4)).padStart(4,'0'),prize:p.name,agency_id:p.agency_id,trainee_id:t,fan_name:FN[i%FN.length]+'（架空）',won_at:at(d,13),usable_from:deb,expires:jstDay(Date.parse(deb+'T00:00:00Z')+60*DAY),used_at:null})}}
 K.sort((a,b)=>b.won_at.localeCompare(a.won_at));
 let WIN=.05;
 const ag=n=>A.find(a=>a.id===n),tr=n=>T.find(t=>t.id===n);
@@ -76,7 +76,7 @@ window.DEMO_API=async function(S,a,p){await new Promise(r=>setTimeout(r,120));
  case 'prize_save':{const agid=myAg||p.agency_id;if(p.id){const x=P.find(z=>z.id===p.id);Object.assign(x,{name:p.name,stock:p.stock,trainee_id:p.trainee_id||null,active:p.active})}else P.push({id:id(),agency_id:agid,trainee_id:p.trainee_id||null,name:p.name,stock:p.stock,active:p.active,created_at:new Date().toISOString()});return {ok:true}}
  case 'win_rate':WIN=p.value;return {ok:true};
  case 'tickets':return {tickets:K.filter(k=>S.role==='ops'?(!p.agency_id||k.agency_id===p.agency_id):k.agency_id===myAg).map(k=>({...k,agency:ag(k.agency_id).name,trainee:tr(k.trainee_id).name}))};
- case 'ticket_use':{const k=K.find(x=>x.no===p.no&&(!myAg||x.agency_id===myAg));if(!k)fail('このチケット番号はありません');const was=!!k.used_at;k.used_at=p.used===false?null:new Date().toISOString();return {ok:true,no:k.no,prize:k.prize,fan:k.fan_name,was_used:was}}
+ case 'ticket_use':{const k=K.find(x=>x.no===p.no&&(!myAg||x.agency_id===myAg));if(!k)fail('このチケット番号はありません');if(p.used!==false&&k.usable_from>jstDay())fail(`この景品は ${k.usable_from.replace(/-/g,'/')}（デビュー日）からお渡しできます`);const was=!!k.used_at;k.used_at=p.used===false?null:new Date().toISOString();return {ok:true,no:k.no,prize:k.prize,fan:k.fan_name,was_used:was}}
  case 'trainee_issue':case 'agency_issue':return {login_id:'DEMO-ID',pass:'デモなので発行しません'};
  case 'agency_save':case 'trainee_save':return {ok:true};
  case 'broadcast':fail('デモでは配信できません');

@@ -241,10 +241,10 @@ const P={
   ${SESS.role==='ops'?`<label for="tkag"><b>事務所</b></label><select class="inp" id="tkag" style="width:auto">${'<option value="">すべて</option>'+ag.agencies.map(a=>`<option value="${a.id}" ${CACHE.tkag===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>`:''}
   <label for="tkno"><b>番号で使用済みにする</b></label><input class="inp" id="tkno" placeholder="MY-0000-0000" style="width:170px"><button class="btn" id="tkuse">使用済みにする</button>
   <button class="btn ghost" id="csv" style="margin-left:auto">スプレッドシート用に保存（CSV）</button></div>
-  <div class="tblbox"><table><tr><th>チケット番号</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>景品</th><th>推し</th><th>当たった人</th><th>当選日</th><th>有効期限</th><th>状態</th><th></th></tr>
-  ${j.tickets.map(k=>`<tr><td><b>${esc(k.no)}</b></td>${SESS.role==='ops'?`<td>${esc(k.agency)}</td>`:''}<td>${esc(k.prize)}</td><td>${esc(k.trainee||'')}</td><td>${esc(k.fan_name)}</td><td>${day(k.won_at)}</td><td>${k.expires.replace(/-/g,'/')}</td><td>${k.used_at?'<span class="tag off">使用済み</span>':'<span class="tag ok">未使用</span>'}</td>
-  <td><button class="btn ${k.used_at?'ghost':''}" data-tku="${esc(k.no)}" data-u="${k.used_at?0:1}">${k.used_at?'未使用にもどす':'使用済みにする'}</button></td></tr>`).join('')||'<tr><td colspan="9" class="note">まだチケットはありません</td></tr>'}</table></div>
-  <p class="note">当たりが出ると、ここに自動で1行ふえます。スプレッドシート連携をしている事務所は、そのシートにも自動で書き込まれます。</p>`},
+  <div class="tblbox"><table><tr><th>チケット番号</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>景品</th><th>推し</th><th>当たった人</th><th>当選日</th><th>受け取り開始</th><th>有効期限</th><th>状態</th><th></th></tr>
+  ${j.tickets.map(k=>{const wait=!k.used_at&&k.usable_from&&k.usable_from>TODAY();return `<tr><td><b>${esc(k.no)}</b></td>${SESS.role==='ops'?`<td>${esc(k.agency)}</td>`:''}<td>${esc(k.prize)}</td><td>${esc(k.trainee||'')}</td><td>${esc(k.fan_name)}</td><td>${day(k.won_at)}</td><td>${k.usable_from?k.usable_from.replace(/-/g,'/'):'—'}</td><td>${k.expires.replace(/-/g,'/')}</td><td>${k.used_at?'<span class="tag off">使用済み</span>':wait?'<span class="tag wait">デビュー待ち</span>':'<span class="tag ok">受け取りOK</span>'}</td>
+  <td>${wait?'<span class="note">デビュー日から</span>':`<button class="btn ${k.used_at?'ghost':''}" data-tku="${esc(k.no)}" data-u="${k.used_at?0:1}">${k.used_at?'未使用にもどす':'使用済みにする'}</button>`}</td></tr>`}).join('')||'<tr><td colspan="10" class="note">まだチケットはありません</td></tr>'}</table></div>
+  <p class="note">景品のお渡しは、その候補生のデビュー日からです。それまでは「デビュー待ち」と表示されます。<br>当たりが出ると、ここに自動で1行ふえます。スプレッドシート連携をしている事務所は、そのシートにも自動で書き込まれます。</p>`},
 
  async broadcast(){return `<h1>配信</h1><div class="card"><div class="f"><label for="bc">公式LINEの友だち全員に送るメッセージ</label><textarea class="inp" id="bc" maxlength="500"></textarea></div>
   <button class="btn" id="bcsend">全員に送る</button><p class="note">送ったメッセージは取り消せません。送る前に内容をよく確認してください。LINEの無料メッセージ数を使います。</p></div>`}
@@ -258,6 +258,7 @@ function chart(D,series,title,sumTxt){const W=600,H=190,L=40,R=8,TP=12,B=30,n=D.
   g+=`<rect x="${L+i*bw}" y="${TP}" width="${bw}" height="${H-TP-B}" fill="transparent" data-tip="${esc(tip)}"/>`;
   if(i%7===n%7||i===n-1)g+=`<text x="${x+w/2}" y="${H-8}" text-anchor="middle" font-size="15" fill="#6B5F70">${+d.day.slice(5,7)}/${+d.day.slice(8)}</text>`});
  return `<div class="card chart"><h3>${esc(title)}</h3><div class="sum">${esc(sumTxt)}</div>${series.length>1?`<div class="legend">${series.map(([,c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('')}</div>`:''}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}の30日の推移">${g}</svg></div>`}
+const TODAY=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const TOPICS=['今日いちばんがんばったこと','先生に言われてうれしかったこと','いま練習していること','デビューの日にやりたいこと','今日の小さな成長','くやしかったこと、明日やること','最近ハマっているもの','応援してくれる人へのひとこと'];
 const TOPIC=()=>TOPICS[Math.floor((Date.now()+9*3600e3)/864e5)%TOPICS.length];
 
@@ -299,12 +300,12 @@ const GAS=`function doPost(e) {
   var d = JSON.parse(e.postData.contents);
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
   var safe = function (v) { v = String(v == null ? '' : v); return /^[=+\\-@]/.test(v) ? "'" + v : v; };
-  if (sh.getLastRow() === 0) sh.appendRow(['チケット番号','事務所','景品','推し','当たった人','当選日','有効期限','状態']);
+  if (sh.getLastRow() === 0) sh.appendRow(['チケット番号','事務所','景品','推し','当たった人','当選日','受け取り開始','有効期限','状態']);
   if (d.type === 'win') {
-    sh.appendRow([d.no, d.agency, d.prize, d.trainee, d.fan, d.won, d.expires, '未使用'].map(safe));
+    sh.appendRow([d.no, d.agency, d.prize, d.trainee, d.fan, d.won, d.from, d.expires, '未使用'].map(safe));
   } else {
     var v = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
-    for (var i = 0; i < v.length; i++) if (v[i][0] === d.no) { sh.getRange(i + 1, 8).setValue(d.type === 'used' ? '使用済み' : '未使用'); break; }
+    for (var i = 0; i < v.length; i++) if (v[i][0] === d.no) { sh.getRange(i + 1, 9).setValue(d.type === 'used' ? '使用済み' : '未使用'); break; }
   }
   return ContentService.createTextOutput('ok');
 }`;
@@ -335,7 +336,7 @@ document.addEventListener('click',async e=>{const T=e.target;
  if(b.dataset.hset){await run(()=>api('hito_set',{id:b.dataset.hset,status:b.dataset.s}),b.dataset.s==='approved'?'ガチャに入れました':'見送りにしました');return}
  if(b.dataset.tku){await run(()=>api('ticket_use',{no:b.dataset.tku,used:b.dataset.u==='1'}),b.dataset.u==='1'?'使用済みにしました':'未使用にもどしました');return}
  if(b.id==='tkuse'){const no=$('tkno').value.trim().toUpperCase();if(!no)return;await run(async()=>{const j=await api('ticket_use',{no,used:true});if(j.was_used)toast(`${no} はすでに使用済みでした`);else toast(`${no}（${j.prize}・${j.fan}さん）を使用済みにしました`)},'');return}
- if(b.id==='csv'){const rows=[['チケット番号','事務所','景品','推し','当たった人','当選日','有効期限','状態']].concat((CACHE.tickets||[]).map(k=>[k.no,k.agency,k.prize,k.trainee||'',k.fan_name,day(k.won_at),k.expires.replace(/-/g,'/'),k.used_at?'使用済み':'未使用']));
+ if(b.id==='csv'){const rows=[['チケット番号','事務所','景品','推し','当たった人','当選日','受け取り開始','有効期限','状態']].concat((CACHE.tickets||[]).map(k=>[k.no,k.agency,k.prize,k.trainee||'',k.fan_name,day(k.won_at),(k.usable_from||'').replace(/-/g,'/'),k.expires.replace(/-/g,'/'),k.used_at?'使用済み':(k.usable_from&&k.usable_from>TODAY()?'デビュー待ち':'未使用')]));
   const csv='﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   const nm=SESS.role==='ops'?((CACHE.agencies||[]).find(x=>x.id===CACHE.tkag)?.name||'全事務所'):SESS.name;a.download=`チケット台帳_${nm}.csv`;document.body.appendChild(a);a.click();a.remove();return}
  if(b.id==='bcsend'){const text=$('bc').value.trim();if(!text){toast('メッセージを入れてください');return}if(!confirm('公式LINEの友だち全員に送ります。取り消せません。送りますか？'))return;await run(()=>api('broadcast',{text}),'送りました',false);return}

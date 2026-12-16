@@ -153,6 +153,12 @@ begin
   return found;
 end $$;
 
+-- ファンのニックネームとキャラ（おたらんのキャラ 1〜10）
+alter table fans add column if not exists nickname text;
+-- 景品の受け取り開始日（候補生のデビュー日）
+alter table tickets add column if not exists usable_from date;
+alter table fans add column if not exists chara int;
+
 -- 分析用（ひとことの保存数）
 alter table hitokoto add column if not exists saves int not null default 0;
 alter table collection add column if not exists saved boolean not null default false;
