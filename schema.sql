@@ -185,3 +185,16 @@ alter table trainees add column if not exists stage text not null default 'train
 do $$ begin
   alter table trainees add constraint trainees_stage_chk check (stage in ('trainee','debuted','left'));
 exception when duplicate_object then null; end $$;
+
+-- 景品の種類（normal＝ふだんのガチャ／owabi＝推しが辞めたときの「お詫びガチャ」）
+alter table prizes add column if not exists kind text not null default 'normal';
+-- お詫びガチャの権利（辞めた推し1人につき、推していたファンに1回）
+create table if not exists owabi (
+  fan_id uuid not null references fans(id) on delete cascade,
+  trainee_id uuid not null references trainees(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  used_at timestamptz,
+  ticket_no text,
+  primary key (fan_id, trainee_id)
+);
+alter table owabi enable row level security;

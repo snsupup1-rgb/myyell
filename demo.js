@@ -22,17 +22,19 @@ HITO.forEach(([t,b,s],i)=>H.push({id:'h'+i,trainee_id:t,body:b,status:'approved'
 H.push({id:'hp1',trainee_id:'t3',body:'緊張しやすいけど、少しずつ慣れてきました。',status:'pending',saves:0,created_at:at(0,15)});
 H.push({id:'hp2',trainee_id:'t2',body:'今日はちょっと失敗したけど、明日またリベンジ！',status:'pending',saves:0,created_at:at(1,20)});
 T.forEach(t=>{for(let d=34;d>=0;d--){const growth=1+(34-d)/20;
-  if(!(t.stop&&d<t.stop)&&rnd()<t.pace){const di={id:id(),trainee_id:t.id,body:BODIES[Math.floor(rnd()*BODIES.length)],photo_url:rnd()<.25?t.photo_url:'',hidden:false,written_by:'trainee',created_at:at(d,19)};D.push(di);
+  if(!(t.stop&&d<t.stop)&&rnd()<t.pace){const di={id:id(),trainee_id:t.id,body:BODIES[Math.floor(rnd()*BODIES.length)],photo_url:(rnd(),t.id==='t5'?'icon.png':`diary_${t.id}_${1+D.length%3}.webp`),hidden:false,written_by:'trainee',created_at:at(d,19)};D.push(di);
    const n=Math.round((8+rnd()*10)*t.pop*growth);for(let k=0;k<n;k++)Y.push({diary_id:di.id,fan:'f'+Math.floor(rnd()*240),staff:null,created_at:at(Math.max(0,d-(rnd()<.2?1:0)),20)});
    if(rnd()<.6)Y.push({diary_id:di.id,fan:null,staff:'ag:'+t.agency_id,created_at:at(d,21)})}
   const no=Math.round((1.5+rnd()*2.5)*t.pop*growth);for(let k=0;k<no;k++)O.push({trainee_id:t.id,fan:'f'+Math.floor(rnd()*400),since:jstDay(now-d*DAY)});
   const g=Math.round((6+rnd()*6)*t.pop*growth);for(let k=0;k<g;k++){const h=H.filter(x=>x.trainee_id===t.id&&x.status==='approved');G.push({trainee_id:t.id,hitokoto_id:h.length?h[Math.floor(rnd()*h.length)].id:null,created_at:at(d,12)})}}});
 P.push({id:'p1',agency_id:'ag1',trainee_id:null,name:'サイン入りポストカード',stock:12,active:true,created_at:at(30,10)},{id:'p2',agency_id:'ag1',trainee_id:'t1',name:'ライブ招待（ペア）',stock:2,active:true,created_at:at(30,10)},
- {id:'p3',agency_id:'ag1',trainee_id:null,name:'直筆メッセージカード',stock:0,active:true,created_at:at(30,10)},{id:'p4',agency_id:'ag2',trainee_id:null,name:'限定スマホ壁紙',stock:50,active:true,created_at:at(25,10)});
+ {id:'p3',agency_id:'ag1',trainee_id:null,name:'直筆メッセージカード',stock:0,active:true,created_at:at(30,10)},{id:'p4',agency_id:'ag2',trainee_id:null,name:'限定スマホ壁紙',stock:50,active:true,created_at:at(25,10)},
+ {id:'p5',agency_id:'ag1',trainee_id:null,kind:'owabi',name:'チェキ券5枚＋ライブ無料券',stock:19,active:true,created_at:at(20,10)});
+P.forEach(x=>{x.kind=x.kind||'normal'});
 const FN=['ゆい','みさき','さき','あや','りな','まい','かな','ももか','ひな','なつみ'];
 for(let i=0;i<26;i++){const p=P[Math.floor(rnd()*P.length)];const d=Math.floor(rnd()*70);const t=p.trainee_id||T.filter(x=>x.agency_id===p.agency_id)[Math.floor(rnd()*(p.agency_id==='ag1'?3:1))].id;
  {K.push({no:'MY-'+String(Math.floor(rnd()*1e4)).padStart(4,'0')+'-'+String(Math.floor(rnd()*1e4)).padStart(4,'0'),prize:p.name,agency_id:p.agency_id,trainee_id:t,fan_name:FN[i%FN.length]+'（架空）',won_at:at(d,13),used_at:null})}}
-K.push({no:'MY-5021-7730',prize:'サイン入りポストカード',agency_id:'ag1',trainee_id:'t5',fan_name:'かな（架空）',won_at:at(20,13),used_at:null});
+K.push({no:'MY-5021-7730',prize:'チェキ券5枚＋ライブ無料券',agency_id:'ag1',trainee_id:'t5',fan_name:'かな（架空）',won_at:at(20,13),used_at:null});
 K.sort((a,b)=>b.won_at.localeCompare(a.won_at));
 let WIN=.05;
 const ag=n=>A.find(a=>a.id===n),tr=n=>T.find(t=>t.id===n);
@@ -54,7 +56,7 @@ function analytics(S,p){const ts=scopeT(S,p),tid=new Set(ts.map(t=>t.id)),dmap=n
  const topDiaries=ds.filter(d=>!d.hidden&&dayOf(d.created_at)>=d30).map(d=>({id:d.id,body:d.body,created_at:d.created_at,trainee:tr(d.trainee_id).name,yells:ys.filter(y=>y.diary_id===d.id).length})).sort((a,b)=>b.yells-a.yells).slice(0,5);
  const ks=K.filter(k=>S.role==='ops'?(!p||k.agency_id===p):k.agency_id===S.agency_id);const pm={};ks.forEach(k=>{const r=pm[k.prize]||(pm[k.prize]={prize:k.prize,won:0,used:0,expired:0});r.won++;if(k.used_at)r.used++;else if(recvOf(k)==='expired')r.expired++});
  const fy=ys.filter(y=>y.fan);
- return {days,trainees,topHito,topDiaries,prizes:Object.values(pm).sort((a,b)=>b.won-a.won),
+ return {days,trainees,topHito,topDiaries,owabi:(()=>{const ts=T.filter(t=>t.stage==='left'&&tid.has(t.id)).map(t=>t.id);return {granted:O.filter(o=>ts.includes(o.trainee_id)).length,used:K.filter(k=>ts.includes(k.trainee_id)).length}})(),prizes:Object.values(pm).sort((a,b)=>b.won-a.won),
   fans:{fans:new Set(os.map(o=>o.fan)).size,fans_new_7d:new Set(os.filter(o=>o.since>=d7).map(o=>o.fan)).size,active_7d:new Set(fy.filter(y=>dayOf(y.created_at)>=d7).map(y=>y.fan)).size,active_prev7d:new Set(fy.filter(y=>dayOf(y.created_at)>=d14&&dayOf(y.created_at)<d7).map(y=>y.fan)).size},today:jstDay()}}
 function diaryRows(S,list){const key=S.role==='ops'?'ops':'ag:'+S.agency_id;return list.sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,60).map(d=>{const t=tr(d.trainee_id);const ys=Y.filter(y=>y.diary_id===d.id);return {...d,trainee:t.name,trainee_photo:t.photo_url,yells:ys.length,mine:false,staff_mine:ys.some(y=>y.staff===key)}})}
 window.DEMO_API=async function(S,a,p){await new Promise(r=>setTimeout(r,120));
@@ -77,13 +79,13 @@ window.DEMO_API=async function(S,a,p){await new Promise(r=>setTimeout(r,120));
  case 'hito_add':H.push({id:id(),trainee_id:p.trainee_id,body:p.body,status:'approved',saves:0,created_at:new Date().toISOString()});return {ok:true};
  case 'hito_set':{const h=H.find(x=>x.id===p.id);if(h)h.status=p.status;return {ok:true}}
  case 'prizes':return {win_rate:WIN,prizes:P.filter(x=>!myAg||x.agency_id===myAg).map(x=>({...x,agency:ag(x.agency_id).name,trainee:x.trainee_id?tr(x.trainee_id).name:null}))};
- case 'prize_save':{const agid=myAg||p.agency_id;if(p.id){const x=P.find(z=>z.id===p.id);Object.assign(x,{name:p.name,stock:p.stock,trainee_id:p.trainee_id||null,active:p.active})}else P.push({id:id(),agency_id:agid,trainee_id:p.trainee_id||null,name:p.name,stock:p.stock,active:p.active,created_at:new Date().toISOString()});return {ok:true}}
+ case 'prize_save':{const agid=myAg||p.agency_id;if(p.id){const x=P.find(z=>z.id===p.id);Object.assign(x,{name:p.name,stock:p.stock,trainee_id:p.trainee_id||null,active:p.active,kind:p.kind==='owabi'?'owabi':'normal'})}else P.push({id:id(),agency_id:agid,trainee_id:p.trainee_id||null,name:p.name,stock:p.stock,active:p.active,kind:p.kind==='owabi'?'owabi':'normal',created_at:new Date().toISOString()});return {ok:true}}
  case 'win_rate':WIN=p.value;return {ok:true};
  case 'tickets':return {tickets:K.filter(k=>S.role==='ops'?(!p.agency_id||k.agency_id===p.agency_id):k.agency_id===myAg).map(k=>({...k,agency:ag(k.agency_id).name,trainee:tr(k.trainee_id).name,debut:tr(k.trainee_id).debut,stage:tr(k.trainee_id).stage,recv:recvOf(k)}))};
  case 'ticket_use':{const k=K.find(x=>x.no===p.no&&(!myAg||x.agency_id===myAg));if(!k)fail('このチケット番号はありません');if(p.used!==false){const st=recvOf({...k,used_at:null}),d=(tr(k.trainee_id).debut||'').replace(/-/g,'/');if(st==='wait')fail(`この景品は ${d}（デビュー日）にお渡しします`);if(st==='tbd')fail('デビュー日がまだ決まっていないので、お渡しできません');if(st==='expired')fail(`受け取りはデビュー日（${d}）だけでした`)}const was=!!k.used_at;k.used_at=p.used===false?null:new Date().toISOString();return {ok:true,no:k.no,prize:k.prize,fan:k.fan_name,was_used:was}}
  case 'trainee_issue':case 'agency_issue':return {login_id:'DEMO-ID',pass:'デモなので発行しません'};
  case 'agency_save':case 'trainee_save':return {ok:true};
- case 'trainee_stage':{const t=T.find(x=>x.id===p.id&&inScope(x.id));if(!t)fail('この操作はできません');t.stage=p.stage;if(p.stage==='left')t.public=false;return {ok:true}}
+ case 'trainee_stage':{const t=T.find(x=>x.id===p.id&&inScope(x.id));if(!t)fail('この操作はできません');const was=t.stage;t.stage=p.stage;if(p.stage==='left')t.public=false;const n=O.filter(o=>o.trainee_id===t.id).length;return {ok:true,owabi:p.stage==='left'&&was!=='left'?{granted:n,notified:n,line:true}:null}}
  case 'broadcast':fail('デモでは配信できません');
  }
  fail('デモではこの操作はできません')};

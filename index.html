@@ -64,6 +64,11 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 .cnt b{color:var(--pinkd)}
 .cnt .st{color:var(--lav)}
 .gacha{text-align:center;padding:16px 14px 20px}
+.owabi{display:flex;gap:12px;padding:14px;margin-bottom:12px;border:2px solid #F4A7BF;background:linear-gradient(135deg,#FFF5F8,#F6F0FF)}
+.owabi .av{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;filter:grayscale(.3)}
+.owabi b{font-family:'Zen Maru Gothic',sans-serif;font-size:17px;color:#C2335F}.owabi p{font-size:13px;line-height:1.7;margin:6px 0 10px}
+.owb{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px;padding:11px 14px;border-radius:14px;background:#C2335F;color:#fff;font-weight:700;font-size:14px;text-decoration:none}.owb span{font-size:12px;opacity:.9;white-space:nowrap}
+.tabs a.dot{position:relative}.tabs a.dot::after{content:'';position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#E8487D;border:2px solid #fff}
 .machine{width:220px;height:280px;margin:6px auto 14px;position:relative}
 .machine .globe{position:absolute;left:20px;top:0;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#FCEFF5 40%,#F2DCE8 100%);border:4px solid #F3C4D6;overflow:hidden}
 .machine .ball{position:absolute;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.8)}
@@ -148,7 +153,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 </div>
 <nav class="tabs" aria-label="メニュー"><div class="in">
   <a href="#home" data-t="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>さがす</a>
-  <a href="#diary" data-t="diary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>日記</a>
+  <a href="#diary" data-t="diary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>写メ日記</a>
   <a href="#gacha" data-t="gacha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="M7 14h10l1 7H6z"/><circle cx="12" cy="17.5" r="1.5"/></svg>ガチャ</a>
   <a href="#invite" data-t="invite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg>紹介</a>
   <a href="#me" data-t="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>マイページ</a>
@@ -158,7 +163,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 <script>
 const C=window.MY_CONFIG||{};
 let TOKEN='',B=null;            // B = boot の中身（ファン・候補生・推し・ガチャ回数）
-const DCACHE={};                 // 日記の一覧（画面ごと）
+const DCACHE={};                 // 写メ日記の一覧（画面ごと）
 let COLL=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
@@ -194,9 +199,9 @@ function showRelogin(msg){document.getElementById('view').innerHTML=`<div class=
 
 function diaryCard(d){const t=tr(d.trainee_id)||{name:d.trainee,photo_url:d.trainee_photo};
  return `<article class="card dy"><div class="hd"><img src="${esc(img(t))}" alt=""><a href="#t/${d.trainee_id}" class="nm" style="color:inherit;text-decoration:none">${esc(t.name)}</a><span class="dt">${dLabel(d.created_at)}</span></div>
- ${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="" loading="lazy">`:''}<p>${esc(d.body)}</p><div class="ft"><button class="yell ${d.mine?'done':''}" data-y="${d.id}">${d.mine?'エール済み':'エールを送る'}</button>
+ ${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="" loading="lazy">`:''}${d.body?`<p>${esc(d.body)}</p>`:''}<div class="ft"><button class="yell ${d.mine?'done':''}" data-y="${d.id}">${d.mine?'エール済み':'エールを送る'}</button>
  <span class="cnt">エール <b>${d.yells}</b></span></div></article>`}
-function diaryBlock(key){const c=DCACHE[key];if(!c)return '<p class="note">よみこみ中…</p>';if(!c.list.length)return '<p class="note">まだ日記はありません。</p>';
+function diaryBlock(key){const c=DCACHE[key];if(!c)return '<p class="note">よみこみ中…</p>';if(!c.list.length)return '<p class="note">まだ写メ日記はありません。</p>';
  return c.list.map(diaryCard).join('')+(c.more?`<button class="btn ghost sm more" data-more="${key}">もっと見る</button>`:'')}
 async function loadDiaries(key,p,append){const c=DCACHE[key];const before=append&&c?.list.length?c.list[c.list.length-1].created_at:undefined;
  const j=await api('diaries',{...p,limit:20,before});DCACHE[key]={p,list:append&&c?c.list.concat(j.diaries):j.diaries,more:j.diaries.length===20};}
@@ -213,28 +218,30 @@ function regView(){return `<div class="page"><div class="card" style="padding:16
   <button class="btn wide" id="rgo" style="margin-top:8px">はじめる</button></div></div>`}
 const R={
  home(){const T=B.trainees;return `<div class="page">
-  <div class="hero"><img src="hero.webp" alt="レッスンで踊る練習生と、スマホで応援するファンのイラスト"><div class="cap"><b>デビュー前から、推し活できる。</b><span>毎日の日記にエール、1日1回のガチャ。ぜんぶ無料。</span></div></div>
+  <div class="hero"><img src="hero.webp" alt="レッスンで踊る練習生と、スマホで応援するファンのイラスト"><div class="cap"><b>デビュー前から、推し活できる。</b><span>毎日の写メ日記にエール、1日1回のガチャ。ぜんぶ無料。</span></div></div>
   <div class="h2">デビュー予定の候補生</div>
   ${T.length?T.map(t=>`<div class="card tr"><img src="${esc(img(t))}" alt="${esc(t.name)}"><a class="info" href="#t/${t.id}" style="color:inherit;text-decoration:none"><div class="nm">${esc(t.name)}</div><div class="ag">${esc(t.agency)}</div><div class="db">${debutTxt(t)}</div></a>
   <button class="btn sm ${isOshi(t.id)?'oshi-on':''}" data-o="${t.id}">${isOshi(t.id)?'推し中':'推しにする'}</button></div>`).join(''):'<p class="note">候補生は準備中です。もうしばらくお待ちください。</p>'}
   <p class="note">ランキングはありません。エールの数で比べない仕組みです。</p></div>`},
  t(id){const t=tr(id);if(!t)return R.home();const key='t:'+id;if(!DCACHE[key])loadDiaries(key,{trainee_id:id}).then(rerender).catch(e=>toast(e.message));const o=oshiSince(id);
   return `<div class="prof"><img src="${esc(img(t))}" alt="${esc(t.name)}"><div class="nm">${esc(t.name)}</div><div class="ag">${esc(t.agency)}</div>
-  <div class="count"><div><b>${t.debut?'あと'+daysTo(t.debut)+'日':'調整中'}</b><span>${t.debut?'デビュー予定 '+(+t.debut.slice(5,7))+'/'+(+t.debut.slice(8,10)):'デビュー日'}</span></div><div><b>${t.diaries}件</b><span>日記</span></div></div>
+  <div class="count"><div><b>${t.debut?'あと'+daysTo(t.debut)+'日':'調整中'}</b><span>${t.debut?'デビュー予定 '+(+t.debut.slice(5,7))+'/'+(+t.debut.slice(8,10)):'デビュー日'}</span></div><div><b>${t.diaries}件</b><span>写メ日記</span></div></div>
   ${t.pr?`<p class="note" style="margin:6px 8px 12px;font-size:13px;color:var(--ink)">${esc(t.pr)}</p>`:''}
   <button class="btn ${o?'oshi-on':''}" data-o="${id}">${o?'推し中（タップで解除）':'推しにする'}</button>${o?`<div><span class="since">推し登録日 <b>${o.date}</b>${o.before!=null&&o.before>=0?`・デビューの${o.before}日前から`:''}</span></div><button class="btn lav sm" data-ko="${id}" style="margin-top:10px">古参の証を保存</button>`:'<p class="note" style="margin-top:8px">推しにすると、登録した日付が「古参の証」として残ります</p>'}</div>
-  <div class="page" style="padding-top:0"><div class="h2">${esc(t.name.split(/[\s　]/)[1]||t.name)}の日記</div>${diaryBlock(key)}</div>`},
+  <div class="page" style="padding-top:0"><div class="h2">${esc(t.name.split(/[\s　]/)[1]||t.name)}の写メ日記</div>${diaryBlock(key)}</div>`},
  diary(){const mine=B.oshi.length>0;const key=mine?'mine':'all';if(!DCACHE[key])loadDiaries(key,mine?{mine:true}:{}).then(rerender).catch(e=>toast(e.message));
-  return `<div class="page">${mine?'':'<div class="banner">推しを登録すると、推しの日記だけが並びます。いまは全員の日記を表示中。</div>'}
-  <div class="h2" style="margin-top:4px">${mine?'推しの日記':'みんなの日記'}</div>${diaryBlock(key)}</div>`},
+  return `<div class="page">${mine?'':'<div class="banner">推しを登録すると、推しの写メ日記だけが並びます。いまは全員の写メ日記を表示中。</div>'}
+  <div class="h2" style="margin-top:4px">${mine?'推しの写メ日記':'みんなの写メ日記'}</div>${diaryBlock(key)}</div>`},
  gacha(){const n=B.spinsLeft;if(!COLL)api('collection').then(j=>{COLL=j.items;rerender()}).catch(e=>toast(e.message));
-  return `<div class="page"><div class="card gacha">
+  return `<div class="page">${(B.owabi||[]).map(o=>`<div class="card owabi"><img class="av" src="${esc(img({photo_url:o.trainee_photo}))}" alt=""><div><b>お詫びガチャが届いています</b>
+  <p>${esc(o.trainee)}さん（${esc(o.agency)}）は、活動を終えることになりました。これまで応援してくださり、ありがとうございました。<br>お詫びとして、特別な景品のガチャを1回引けます。</p>
+  <button class="btn wide" data-owabi="${o.trainee_id}">お詫びガチャを引く</button></div></div>`).join('')}<div class="card gacha">
   <div style="font-family:'Zen Maru Gothic',sans-serif;font-weight:900;font-size:20px">1日1回 ログインガチャ</div>
   <div class="machine" id="mc"><div class="globe">${[['#F9C9DA',20,96],['#D9CCF4',70,110],['#CFE8D8',118,92],['#FFE1B8',44,48],['#F9C9DA',100,46],['#D9CCF4',128,130],['#FFE1B8',10,128]].map(b=>`<span class="ball" style="background:${b[0]};left:${b[1]}px;top:${b[2]}px"></span>`).join('')}</div><div class="base"></div><div class="knob"></div><div class="out"></div></div>
   <div class="left">今日のこり <b>${n}</b> 回</div>
   <button class="btn wide" id="spin" ${n?'':'disabled'}>${n?'ガチャを回す':'また明日'}</button>
   <p class="note" style="margin-top:12px">当たり：景品チケット（事務所が用意・推しのデビュー日に受け取り）／ハズレ：推しのひとこと<br>${B.oshi.length?'推しの事務所の景品と、推しのひとことが出ます。':'推しを登録すると、推しのひとことが出るようになります。'}</p>
-  ${DEMO?`<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button class="demobtn" id="dwin">デモ用：次を当たりにする</button>${n?'':'<button class="demobtn" id="dspin">デモ用：回数を戻す</button>'}</div>`:''}
+  ${DEMO?`<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button class="demobtn" id="dwin">デモ用：次を当たりにする</button>${B.oshi.length&&!(B.owabi||[]).length?'<button class="demobtn" id="dleft">デモ用：推しが辞めたことにする</button>':''}${n?'':'<button class="demobtn" id="dspin">デモ用：回数を戻す</button>'}</div>`:''}
  </div>
  <div class="h2">集めたひとこと・景品</div>${COLL==null?'<p class="note">よみこみ中…</p>':COLL.length?`<div class="coll">${COLL.map((c,i)=>`<div class="card it"><img src="${esc(c.trainee_photo||'icon.png')}" alt=""><div style="flex:1">${c.ticket_no?`<b>当たり：${esc(c.prize)}</b>${c.used_at?' <span class="ok">使用済み</span>':''}<br><span class="cnt">${esc(recvTxt(c).tag)}</span>`:(c.body?`「${esc(c.body)}」`:'また明日も回してね')}<br><span class="cnt">${esc(c.trainee||'')} ${dLabel(c.created_at).split(' ')[0]}</span></div>${c.ticket_no?`<button class="btn sm" data-tk="${i}">チケット</button>`:(c.body?`<button class="btn ghost sm" data-hc="${i}">画像</button>`:'')}</div>`).join('')}</div>`:'<p class="note">まだありません。ガチャを回してみよう。</p>'}</div>`},
  invite(){const f=B.fan;return `<div class="page"><div class="card" style="padding:16px">
@@ -265,15 +272,17 @@ const R={
    <div><b style="font-size:22px;color:var(--pinkd)">${B.stats.spins}</b><div class="cnt">ガチャ</div></div>
    <div><b style="font-size:22px;color:var(--pinkd)">${B.fan.invited_count}</b><div class="cnt">紹介</div></div></div>
   ${DEMO?`<div class="h2">関係者のかたへ（デモ）</div>
-  <a class="card tr" href="kanri.html?demo=agency" style="color:inherit;text-decoration:none"><div class="info"><div class="nm">事務所の管理画面（デモ）</div><div class="ag">データ分析・日記・裏方エール・チケット台帳</div></div></a>
+  <a class="card tr" href="kanri.html?demo=agency" style="color:inherit;text-decoration:none"><div class="info"><div class="nm">事務所の管理画面（デモ）</div><div class="ag">データ分析・写メ日記・裏方エール・チケット台帳</div></div></a>
   <a class="card tr" href="kanri.html?demo=ops" style="color:inherit;text-decoration:none"><div class="info"><div class="nm">運営画面（BizLab）デモ</div><div class="ag">全事務所・候補生・チェック・景品・配信</div></div></a>
   <button class="demobtn" id="dreset" style="margin-top:6px">デモをはじめから（登録から）</button>`:`<p class="note" style="margin-top:18px">事務所・候補生のかたは <a href="kanri.html" style="color:var(--pinkd)">管理画面</a> からログインしてください。</p>`}</div>`}
 };
-const titles={home:'Myエール',diary:'日記',gacha:'ガチャ',invite:'紹介',me:'マイページ'};
+const titles={home:'Myエール',diary:'写メ日記',gacha:'ガチャ',invite:'紹介',me:'マイページ'};
 function render(){if(!B)return;const h=(location.hash||'#home').slice(1);const [p,a]=h.split('/');
  const v=document.getElementById('view');const needReg=!B.fan.nickname||!B.fan.chara;document.querySelector('.tabs').style.display=needReg?'none':'';
  if(needReg){v.innerHTML=regView();document.getElementById('ttl').textContent='はじめに';document.getElementById('back').classList.remove('on');paintAvatar();return}
  v.innerHTML=(R[p]||R.home)(a);paintAvatar();
+ const nOw=(B.owabi||[]).length;if(nOw&&p!=='gacha')v.insertAdjacentHTML('afterbegin',`<a class="owb" href="#gacha">🎁 お詫びガチャが届いています（${nOw}回）<span>ガチャへ ›</span></a>`);
+ document.querySelector('.tabs a[data-t="gacha"]')?.classList.toggle('dot',!!nOw);
  document.getElementById('ttl').textContent=p==='t'?'候補生':titles[p]||titles.home;
  document.getElementById('back').classList.toggle('on',p==='t');
  document.querySelectorAll('.tabs a').forEach(x=>x.classList.toggle('on',x.dataset.t===(p==='t'?'home':p)))}
@@ -287,6 +296,8 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('#rgo')){const nickname=(document.getElementById('rn').value||'').trim();if(!nickname){toast('ニックネームを入れてください');return}if(!REGC){toast('キャラを選んでください');return}
   const b=e.target.closest('#rgo');b.disabled=true;try{await api('register',{nickname,chara:REGC});const ic=document.getElementById('icode')?.value.trim();if(ic){try{await api('invite',{code:ic});toast('紹介コードを使いました。ガチャ+1回！')}catch(err){toast(err.message)}}
   B=await api('boot');LASTLV=levelOf(points());location.hash='#home';render();window.scrollTo(0,0)}catch(err){toast(err.message);b.disabled=false}return}
+ if(e.target.closest('#dleft')){window.DEMO_FAN_LEFT&&window.DEMO_FAN_LEFT();B=await api('boot');for(const k in DCACHE)delete DCACHE[k];toast('LINEでお知らせが届きました（デモ）');rerender();window.scrollTo(0,0);return}
+ {const ow=e.target.closest('[data-owabi]');if(ow){return owabiSpin(ow.dataset.owabi,ow)}}
  if(e.target.closest('#dwin')){window.DEMO_FAN_FORCE&&window.DEMO_FAN_FORCE();toast('次のガチャは当たりになります（デモ）');return}
  if(e.target.closest('#dspin')){window.DEMO_FAN_RESETSPIN&&window.DEMO_FAN_RESETSPIN();B=await api('boot');rerender();return}
  if(e.target.closest('#dinv')){window.DEMO_FAN_FAKEINV&&window.DEMO_FAN_FAKEINV();B=await api('boot');toast('紹介ありがとう！ガチャ+1回');checkLevel();rerender();return}
@@ -294,7 +305,7 @@ document.addEventListener('click',async e=>{
  const o=e.target.closest('[data-o]');if(o){if(busy)return;const id=o.dataset.o,on=!isOshi(id);
   if(!on&&!confirm('推しを解除すると、推し登録日（古参の証）も消えます。解除しますか？'))return;
   busy=true;try{const j=await api('oshi',{trainee_id:id,on});B.oshi=B.oshi.filter(x=>x.trainee_id!==id);if(j.oshi)B.oshi.push(j.oshi);delete DCACHE.mine;delete DCACHE.all;toast(on?'推しに登録しました（'+slash(j.oshi.since)+'）':'推しを解除しました');rerender();checkLevel()}catch(err){toast(err.message)}busy=false;return}
- const y=e.target.closest('[data-y]');if(y){const id=y.dataset.y;let d;for(const k in DCACHE){const f=DCACHE[k].list.find(x=>x.id===id);if(f){d=f;break}}if(d?.mine){toast('この日記にはエール済みです');return}
+ const y=e.target.closest('[data-y]');if(y){const id=y.dataset.y;let d;for(const k in DCACHE){const f=DCACHE[k].list.find(x=>x.id===id);if(f){d=f;break}}if(d?.mine){toast('この写メ日記にはエール済みです');return}
   try{const j=await api('yell',{diary_id:id});for(const k in DCACHE)DCACHE[k].list.forEach(x=>{if(x.id===id){x.mine=true;x.yells=j.yells}});B.stats.yells+=j.ok?1:0;toast('エールを送りました');rerender();checkLevel()}catch(err){toast(err.message)}return}
  const mo=e.target.closest('[data-more]');if(mo){const k=mo.dataset.more;mo.disabled=true;try{await loadDiaries(k,DCACHE[k].p,true);rerender()}catch(err){toast(err.message)}return}
  if(e.target.closest('#spin'))return spin();
@@ -313,6 +324,12 @@ document.addEventListener('click',async e=>{
  if(e.target.closest('#mclose')){document.getElementById('modal').classList.remove('on');rerender();checkLevel();return}
 });
 
+// お詫びガチャ：推しが辞めたとき1回だけ。必ず当たり（お詫び用の景品がなくなっていたら、お礼のメッセージ）
+async function owabiSpin(tid,btn){if(busy)return;busy=true;btn.disabled=true;let j;
+ try{j=await api('owabi_spin',{trainee_id:tid})}catch(err){busy=false;toast(err.message);B=await api('boot').catch(()=>B);rerender();return}
+ busy=false;COLL=null;B=await api('boot').catch(()=>B);rerender();
+ if(j.result==='win'){tkShow({...j.ticket,fan_name:j.ticket.fan_name||B.fan.nickname||B.fan.name});return}
+ document.getElementById('mbox').innerHTML=`<span class="kind msg">お詫びガチャ</span><p style="font-size:16px;margin:12px 0">お詫びの景品がなくなってしまいました。<br>${esc(j.trainee||'')}さんを応援してくださり、本当にありがとうございました。</p><button class="btn wide" id="mclose">とじる</button>`;document.getElementById('modal').classList.add('on')}
 async function spin(){if(!B.spinsLeft||busy)return;busy=true;const mc=document.getElementById('mc');const b=document.getElementById('spin');b.disabled=true;mc.classList.add('spin');
  const wait=new Promise(r=>setTimeout(r,1300));let j;try{j=await api('spin')}catch(err){await wait;busy=false;toast(err.message);B=await api('boot').catch(()=>B);rerender();return}
  await wait;busy=false;B.spinsLeft=j.spinsLeft;B.stats.spins++;COLL=null;

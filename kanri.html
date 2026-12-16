@@ -110,9 +110,9 @@ function showLogin(msg){$('app').innerHTML=`<div class="login"><div style="text-
  <p class="note" style="text-align:center">IDとパスワードは運営（BizLab）または事務所からお渡ししています。</p></div>`;
  $('lf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const j=await api('login',{id:$('lid').value.trim(),pass:$('lpw').value});SESS=j;try{sessionStorage.setItem('myyell_sess',JSON.stringify(j))}catch(_){}TAB='';shell()}catch(err){showLogin(err.message)}}}
 
-const NAV={ops:[['dash','ダッシュボード'],['analytics','データ分析'],['agencies','事務所'],['trainees','候補生'],['diaries','日記'],['hito','ひとこと'],['prizes','ガチャ・景品'],['tickets','チケット台帳'],['broadcast','配信']],
- agency:[['dash','ダッシュボード'],['analytics','データ分析'],['trainees','候補生'],['diaries','日記・裏方エール'],['hito','ひとこと'],['prizes','景品'],['tickets','チケット台帳']],
- trainee:[['write','日記を書く'],['hito','ひとこと']]};
+const NAV={ops:[['dash','ダッシュボード'],['analytics','データ分析'],['agencies','事務所'],['trainees','候補生'],['diaries','写メ日記'],['hito','ひとこと'],['prizes','ガチャ・景品'],['tickets','チケット台帳'],['broadcast','配信']],
+ agency:[['dash','ダッシュボード'],['analytics','データ分析'],['trainees','候補生'],['diaries','写メ日記・裏方エール'],['hito','ひとこと'],['prizes','景品'],['tickets','チケット台帳']],
+ trainee:[['write','写メ日記を書く'],['hito','ひとこと']]};
 const ROLE={ops:'BizLab運営',agency:'事務所',trainee:'候補生'};
 function shell(){const nav=NAV[SESS.role];if(!TAB)TAB=nav[0][0];
  $('app').innerHTML=`<div class="wrap"><nav class="side" aria-label="メニュー"><div class="brand"><img src="icon.png" alt="">Myエール</div><div class="who">${SESS.role==="ops"?"":esc(ROLE[SESS.role])+"<br>"}<b>${esc(SESS.name)}</b></div>
@@ -133,14 +133,14 @@ const P={
   <div class="card"><b>${c.fans}</b><span>${SESS.role==='ops'?'登録ファン':'推してくれているファン'}</span></div>
   <div class="card"><b>${c.oshi}</b><span>推し登録</span></div>
   <div class="card"><b>${c.yells_today}</b><span>今日のエール</span></div>
-  <div class="card"><b>${c.diaries_today}</b><span>今日の日記</span></div>
+  <div class="card"><b>${c.diaries_today}</b><span>今日の写メ日記</span></div>
   ${SESS.role==='ops'?`<div class="card"><b>${c.spins_today}</b><span>今日のガチャ</span></div>`:''}
   <div class="card"><b>${c.tickets_open}</b><span>未使用チケット</span></div>
   <div class="card"><b>${c.hito_pending}</b><span>チェック待ちのひとこと</span></div></div>
   ${SESS.role==='ops'?`<h2>新しく登録したファン（7日）</h2><div class="card"><div class="bars">${j.days.length?j.days.map(d=>`<div><span>${d.n}</span><i style="height:${Math.round(d.n/mx*90)}px"></i><span>${d.d}</span></div>`).join(''):'<p class="note">まだいません</p>'}</div></div>`:''}
-  <h2>候補生のようす</h2><div class="tblbox"><table><tr><th>名前</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>最後の日記</th><th>エール</th><th>推し登録</th><th>公開</th></tr>
-  ${j.status.filter(t=>t.stage!=='left').map(t=>{const a=ago(t.last_diary);return `<tr><td><b>${esc(t.name)}</b></td>${SESS.role==='ops'?`<td>${esc(t.agency)}</td>`:''}<td>${t.last_diary?(a===0?'今日':a+'日前'):'まだ'} ${a==null||a>=2?'<span class="tag warn">日記が止まり中</span>':'<span class="tag ok">順調</span>'}</td><td>${t.yells}</td><td>${t.oshi}</td><td>${t.stage==='left'?stTag('left'):t.public?'<span class="tag ok">公開中</span>':'<span class="tag off">準備中</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">候補生がまだいません</td></tr>'}</table></div>
-  <p class="note">日記が2日以上止まった子には、早めに声をかけましょう。</p>`},
+  <h2>候補生のようす</h2><div class="tblbox"><table><tr><th>名前</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>最後の写メ日記</th><th>エール</th><th>推し登録</th><th>公開</th></tr>
+  ${j.status.filter(t=>t.stage!=='left').map(t=>{const a=ago(t.last_diary);return `<tr><td><b>${esc(t.name)}</b></td>${SESS.role==='ops'?`<td>${esc(t.agency)}</td>`:''}<td>${t.last_diary?(a===0?'今日':a+'日前'):'まだ'} ${a==null||a>=2?'<span class="tag warn">写メ日記が止まり中</span>':'<span class="tag ok">順調</span>'}</td><td>${t.yells}</td><td>${t.oshi}</td><td>${t.stage==='left'?stTag('left'):t.public?'<span class="tag ok">公開中</span>':'<span class="tag off">準備中</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">候補生がまだいません</td></tr>'}</table></div>
+  <p class="note">写メ日記が2日以上止まった子には、早めに声をかけましょう。</p>`},
 
  async analytics(){
   const ag=SESS.role==='ops'?await api('agencies'):{agencies:[]};
@@ -149,9 +149,9 @@ const P={
   const delta=(now,before)=>{if(!before&&!now)return '<small>先週と同じ</small>';if(!before)return '<small class="up">先週 0 → 今週 '+now+'</small>';const r=Math.round((now-before)/before*100);return `<small class="${r>=0?'up':'down'}">先週より ${r>=0?'+':''}${r}%</small>`};
   const F=j.fans,T=j.trainees;
   const pts=[];
-  T.forEach(t=>{const a=t.last_diary?Math.floor((Date.parse(j.today)-Date.parse(day(t.last_diary).replace(/\//g,'-')))/864e5):null;if(t.public&&(a==null||a>=2))pts.push(`<b>${esc(t.name)}</b> の日記が${a==null?'まだありません':a+'日止まっています'}。声をかけてみましょう`)});
+  T.forEach(t=>{const a=t.last_diary?Math.floor((Date.parse(j.today)-Date.parse(day(t.last_diary).replace(/\//g,'-')))/864e5):null;if(t.public&&(a==null||a>=2))pts.push(`<b>${esc(t.name)}</b> の写メ日記が${a==null?'まだありません':a+'日止まっています'}。声をかけてみましょう`)});
   const up=[...T].filter(t=>t.yells_7d>t.yells_prev7d).sort((a,b)=>(b.yells_7d-b.yells_prev7d)-(a.yells_7d-a.yells_prev7d))[0];if(up)pts.push(`エールがいちばん伸びたのは <b>${esc(up.name)}</b>（先週 ${up.yells_prev7d} → 今週 ${up.yells_7d}）`);
-  const down=[...T].filter(t=>t.yells_prev7d>0&&t.yells_7d<t.yells_prev7d*.8).sort((a,b)=>(a.yells_7d/a.yells_prev7d)-(b.yells_7d/b.yells_prev7d))[0];if(down)pts.push(`<b>${esc(down.name)}</b> のエールが先週より減っています（${down.yells_prev7d} → ${down.yells_7d}）。日記の回数を見てみましょう`);
+  const down=[...T].filter(t=>t.yells_prev7d>0&&t.yells_7d<t.yells_prev7d*.8).sort((a,b)=>(a.yells_7d/a.yells_prev7d)-(b.yells_7d/b.yells_prev7d))[0];if(down)pts.push(`<b>${esc(down.name)}</b> のエールが先週より減っています（${down.yells_prev7d} → ${down.yells_7d}）。写メ日記の回数を見てみましょう`);
   const on=[...T].sort((a,b)=>b.oshi_7d-a.oshi_7d)[0];if(on&&on.oshi_7d)pts.push(`今週いちばん推し登録が増えたのは <b>${esc(on.name)}</b>（+${on.oshi_7d}人）`);
   {const few=T.filter(t=>t.public&&t.hito_ok<5);if(few.length)pts.push(`ひとことが少なめ：${few.map(t=>`<b>${esc(t.name)}</b>（${t.hito_ok}個）`).join('、')}。1人10個くらいあると、同じ言葉が続きにくくなります`)}
   const ex=j.prizes.reduce((a,p)=>a+p.expired,0);if(ex)pts.push(`デビュー日に受け取られなかったチケットが ${ex}枚 あります`);
@@ -164,27 +164,27 @@ const P={
    <div class="card"><b>${F.active_7d}</b><span>今週エールをくれたファン</span>${delta(F.active_7d,F.active_prev7d)}</div>
    <div class="card"><b>${sum('yells')}</b><span>今週のエール</span>${delta(sum('yells'),prev('yells'))}</div>
    <div class="card"><b>${sum('new_oshi')}</b><span>今週の推し登録</span>${delta(sum('new_oshi'),prev('new_oshi'))}</div>
-   <div class="card"><b>${sum('diaries')}</b><span>今週の日記</span>${delta(sum('diaries'),prev('diaries'))}</div>
+   <div class="card"><b>${sum('diaries')}</b><span>今週の写メ日記</span>${delta(sum('diaries'),prev('diaries'))}</div>
    <div class="card"><b>${sum('gacha')}</b><span>今週のガチャ（推しのひとこと・景品）</span>${delta(sum('gacha'),prev('gacha'))}</div></div>
   <h2>今週のポイント</h2><div class="card">${pts.length?`<ul class="pts">${pts.map(x=>`<li>${x}</li>`).join('')}</ul>`:'<p class="note" style="margin:0">気になるところはありません。この調子です。</p>'}</div>
   <h2>毎日の動き（30日）</h2><div class="charts">
    ${chart(D,[['yells','#E8487D','ファン'],['staff_yells','#7B61C9','裏方']],'エール',`30日で ${sum('yells',30)+sum('staff_yells',30)}（うち裏方 ${sum('staff_yells',30)}）`)}
    ${chart(D,[['new_oshi','#C2335F','推し登録']],'新しい推し登録',`30日で ${sum('new_oshi',30)}人`)}
    ${chart(D,[['active_fans','#E8487D','ファン']],'エールをくれたファン（1日あたり）',`1日平均 ${Math.round(sum('active_fans',30)/30)}人`)}
-   ${chart(D,[['diaries','#7B61C9','日記']],'書かれた日記',`30日で ${sum('diaries',30)}件`)}</div>
-  <h2>候補生ごと</h2><p class="note" style="margin-top:-6px">候補生 ${sc('trainee')}人 ／ デビュー済み ${sc('debuted')}人 ／ 辞めた ${sc('left')}人${dr==null?'':`　デビュー率 <b>${dr}%</b>（デビュー済み÷（デビュー済み＋辞めた））`}。辞めた子のデータも、ここに残ります。</p><div class="tblbox"><table style="min-width:860px"><tr><th>名前</th><th>推し登録</th><th>今週のエール</th><th>日記を書いた日（30日中）</th><th>1日記あたりのエール</th><th>最後の日記</th><th>ひとこと（保存数）</th></tr>
+   ${chart(D,[['diaries','#7B61C9','写メ日記']],'書かれた写メ日記',`30日で ${sum('diaries',30)}件`)}</div>
+  <h2>候補生ごと</h2><p class="note" style="margin-top:-6px">候補生 ${sc('trainee')}人 ／ デビュー済み ${sc('debuted')}人 ／ 辞めた ${sc('left')}人${dr==null?'':`　デビュー率 <b>${dr}%</b>（デビュー済み÷（デビュー済み＋辞めた））`}。辞めた子のデータも、ここに残ります。</p><div class="tblbox"><table style="min-width:860px"><tr><th>名前</th><th>推し登録</th><th>今週のエール</th><th>写メ日記を出した日（30日中）</th><th>写メ日記1件あたりのエール</th><th>最後の写メ日記</th><th>ひとこと（保存数）</th></tr>
   ${T.map(t=>{const a=t.last_diary?Math.floor((Date.parse(j.today)-Date.parse(day(t.last_diary).replace(/\//g,'-')))/864e5):null;
    return `<tr><td><div class="row" style="flex-wrap:nowrap;white-space:nowrap">${t.photo_url?`<img class="av" src="${esc(t.photo_url)}" alt="">`:''}<b>${esc(t.name)}</b>${stTag(t.stage)}</div></td>
    <td><div class="row" style="flex-wrap:nowrap"><b>${t.oshi}</b><div class="meter" style="width:80px"><i style="width:${Math.round(t.oshi/maxOshi*100)}%"></i></div><span class="up" style="font-size:11.5px">+${t.oshi_7d}</span></div></td>
    <td><b>${t.yells_7d}</b> ${t.yells_prev7d?(t.yells_7d>=t.yells_prev7d?'<span class="up">▲':'<span class="down">▼')+' 先週'+t.yells_prev7d+'</span>':''}</td>
    <td><div class="row" style="flex-wrap:nowrap"><div class="meter" style="width:90px"><i style="width:${Math.round(t.diary_days_30/30*100)}%;background:var(--lav)"></i></div>${t.diary_days_30}日</div></td>
    <td>${per(t)}</td><td>${a==null?'<span class="tag warn">まだ</span>':a===0?'今日':a+'日前'} ${a!=null&&a>=2?'<span class="tag warn">止まり中</span>':''}</td><td>${t.hito_ok}個（${t.hito_saves}）</td></tr>`}).join('')||'<tr><td colspan="7" class="note">候補生がまだいません</td></tr>'}</table></div>
-  <p class="note">日記を書く日が多い子ほど、エールと推し登録が伸びやすくなります。</p>
+  <p class="note">写メ日記を出す日が多い子ほど、エールと推し登録が伸びやすくなります。</p>
   <div class="charts" style="margin-top:6px"><div><h2>響いたひとこと</h2><div class="tblbox"><table><tr><th>ひとこと</th><th>保存</th><th>出た回数</th></tr>
    ${j.topHito.map(h=>`<tr><td>「${esc(h.body)}」<br><span class="note">${esc(h.trainee)}</span></td><td><b>${h.saves}</b></td><td>${h.draws}</td></tr>`).join('')||'<tr><td colspan="3" class="note">まだありません</td></tr>'}</table></div>
    <p class="note">ファンが画像を保存した回数の多い順です。響いた言葉の書き方をまねすると、ほかの子のひとことも作りやすくなります。</p></div>
-  <div><h2>エールが多かった日記（30日）</h2>${j.topDiaries.map(d=>`<div class="card dy"><div class="hd"><b>${esc(d.trainee)}</b><span class="note">${jst(d.created_at)}</span><b style="margin-left:auto;color:var(--pinkd)">エール ${d.yells}</b></div><p style="margin:0">${esc(d.body)}</p></div>`).join('')||'<p class="note">まだありません</p>'}</div></div>
-  <h2>景品チケット</h2><div class="tblbox"><table><tr><th>景品</th><th>当たり</th><th>使用済み</th><th>未使用</th><th>受け取りなし</th></tr>
+  <div><h2>エールが多かった写メ日記（30日）</h2>${j.topDiaries.map(d=>`<div class="card dy"><div class="hd"><b>${esc(d.trainee)}</b><span class="note">${jst(d.created_at)}</span><b style="margin-left:auto;color:var(--pinkd)">エール ${d.yells}</b></div><p style="margin:0">${esc(d.body)}</p></div>`).join('')||'<p class="note">まだありません</p>'}</div></div>
+  <h2>景品チケット</h2>${j.owabi&&j.owabi.granted?`<p class="note" style="margin-top:-6px">お詫びガチャ：渡した ${j.owabi.granted}人 ／ 引いた ${j.owabi.used}人</p>`:''}<div class="tblbox"><table><tr><th>景品</th><th>当たり</th><th>使用済み</th><th>未使用</th><th>受け取りなし</th></tr>
   ${j.prizes.map(p=>`<tr><td><b>${esc(p.prize)}</b></td><td>${p.won}</td><td>${p.used}</td><td>${p.won-p.used-p.expired}</td><td>${p.expired?`<span class="tag warn">${p.expired}</span>`:0}</td></tr>`).join('')||'<tr><td colspan="5" class="note">まだ当たりは出ていません</td></tr>'}</table></div>`},
 
  async agencies(){const j=await api('agencies');CACHE.agencies=j.agencies;
@@ -200,25 +200,25 @@ const P={
   ${j.trainees.map(t=>`<tr><td>${t.photo_url?`<img class="av" src="${esc(t.photo_url)}" alt="">`:'<span class="av" style="display:inline-block"></span>'}</td><td><b>${esc(t.name)}</b></td>${SESS.role==='ops'?`<td>${esc(t.agency)}</td>`:''}<td>${t.debut?t.debut.replace(/-/g,'/'):'未定'}</td><td><select class="inp" data-stage="${t.id}" aria-label="${esc(t.name)}の状態" style="width:auto">${Object.entries(STG).map(([k,v])=>`<option value="${k}" ${(t.stage||'trainee')===k?'selected':''}>${v}</option>`).join('')}</select></td><td>${t.oshi}</td>
   <td>${t.public?'<span class="tag ok">公開中</span>':'<span class="tag off">準備中</span>'}</td><td>${t.stage==='left'?'<span class="tag off">停止中</span>':t.login_id?esc(t.login_id):'<span class="tag wait">未発行</span>'}</td>
   <td class="row">${SESS.role==='ops'?`<button class="btn ghost" data-tredit="${t.id}">編集</button>`:''}${t.stage==='left'?'':`<button class="btn lav" data-trissue="${t.id}">${t.login_id?'パスワード再発行':'ログイン発行'}</button>`}</td></tr>`).join('')||'<tr><td colspan="9" class="note">まだ候補生がいません</td></tr>'}</table></div>
-  <p class="note">「公開」にした候補生だけがファンに表示されます。写真がそろってから公開にしてください。<br>デビューしたら「デビュー済み」、辞めたら「辞めた」にしてください。「辞めた」にするとファンから見えなくなり、ログインも止まります。日記やエールのデータは消えずに、分析に残ります。</p>`},
+  <p class="note">「公開」にした候補生だけがファンに表示されます。写真がそろってから公開にしてください。<br>デビューしたら「デビュー済み」、辞めたら「辞めた」にしてください。「辞めた」にするとファンから見えなくなり、ログインも止まります。推していたファンにはLINEでお知らせが届き、お詫びガチャを引けるようになります。写メ日記やエールのデータは消えずに、分析に残ります。</p>`},
 
  async diaries(){const [j,t]=await Promise.all([api('diaries',{limit:60}),api('trainees')]);CACHE.trainees=t.trainees;CACHE.diaries=j.diaries;
-  return `<h1>日記</h1><div class="card"><h2 style="margin-top:0">代わりに日記を投稿する</h2>
+  return `<h1>写メ日記</h1><div class="card"><h2 style="margin-top:0">代わりに写メ日記を投稿する</h2>
   <div class="f"><label for="dtr">候補生</label><select class="inp" id="dtr">${t.trainees.map(x=>`<option value="${x.id}">${esc(x.name)}${SESS.role==='ops'?'（'+esc(x.agency)+'）':''}</option>`).join('')}</select></div>
-  <div class="f"><label for="dbody">日記</label><textarea class="inp" id="dbody" maxlength="1000"></textarea></div>
-  <div class="f"><label for="dph">写真（なくてもOK）</label><input type="file" id="dph" accept="image/*"></div>
+  <div class="f"><label for="dph">写真（必須）</label><input type="file" id="dph" accept="image/*"><img id="dprev" alt="" style="display:none;max-width:220px;border-radius:12px;margin-top:8px"></div>
+  <div class="f"><label for="dbody">コメント（なくてもOK）</label><textarea class="inp" id="dbody" maxlength="300"></textarea></div>
   <button class="btn" id="dpost">投稿する</button><p class="note">ふだんは候補生が自分のログインで書きます。ここは代わりに書くとき用です。</p></div>
-  <h2>最近の日記</h2>${j.diaries.map(d=>`<div class="card dy"><div class="hd"><img class="av" src="${esc(d.trainee_photo||'icon.png')}" alt=""><b>${esc(d.trainee)}</b><span class="note">${jst(d.created_at)}</span>${d.hidden?'<span class="tag off">非表示</span>':''}<span style="margin-left:auto" class="note">エール ${d.yells}</span></div>
-  ${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="">`:''}<p>${esc(d.body)}</p><div class="row"><button class="btn ${d.staff_mine?'gray':'lav'}" data-sy="${d.id}" ${d.staff_mine?'disabled':''}>${d.staff_mine?'裏方エール済み':'裏方としてエール'}</button>
-  <button class="btn ghost" data-dhide="${d.id}" data-h="${d.hidden?0:1}">${d.hidden?'表示にもどす':'非表示にする'}</button></div></div>`).join('')||'<p class="note">まだ日記がありません</p>'}
-  <p class="note">スタッフやプロデューサーも、日記にエールを送れます。</p>`},
+  <h2>最近の写メ日記</h2>${j.diaries.map(d=>`<div class="card dy"><div class="hd"><img class="av" src="${esc(d.trainee_photo||'icon.png')}" alt=""><b>${esc(d.trainee)}</b><span class="note">${jst(d.created_at)}</span>${d.hidden?'<span class="tag off">非表示</span>':''}<span style="margin-left:auto" class="note">エール ${d.yells}</span></div>
+  ${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="">`:''}${d.body?`<p>${esc(d.body)}</p>`:''}<div class="row"><button class="btn ${d.staff_mine?'gray':'lav'}" data-sy="${d.id}" ${d.staff_mine?'disabled':''}>${d.staff_mine?'裏方エール済み':'裏方としてエール'}</button>
+  <button class="btn ghost" data-dhide="${d.id}" data-h="${d.hidden?0:1}">${d.hidden?'表示にもどす':'非表示にする'}</button></div></div>`).join('')||'<p class="note">まだ写メ日記がありません</p>'}
+  <p class="note">スタッフやプロデューサーも、写メ日記にエールを送れます。</p>`},
 
  async write(){const j=await api('diaries',{limit:30});
-  return `<h1>日記を書く</h1><div class="card"><p class="note" style="margin-top:0">今日のお題：<b>${esc(TOPIC())}</b>（3行でOK）</p>
-  <div class="f"><label for="dbody">今日の日記</label><textarea class="inp" id="dbody" maxlength="1000" placeholder="今日の練習のこと、うれしかったこと、くやしかったこと"></textarea></div>
-  <div class="f"><label for="dph">写真（なくてもOK）</label><input type="file" id="dph" accept="image/*"></div>
+  return `<h1>写メ日記を書く</h1><div class="card"><p class="note" style="margin-top:0">今日のお題：<b>${esc(TOPIC())}</b>（写真1枚＋ひとことでOK）</p>
+  <div class="f"><label for="dph">今日の写メ（必須）</label><input type="file" id="dph" accept="image/*"><img id="dprev" alt="" style="display:none;max-width:220px;border-radius:12px;margin-top:8px"></div>
+  <div class="f"><label for="dbody">コメント（なくてもOK）</label><textarea class="inp" id="dbody" maxlength="300" placeholder="今日の練習のこと、うれしかったこと、くやしかったこと"></textarea></div>
   <button class="btn" id="dpost">投稿する</button><p class="note">投稿するとすぐファンに届きます。個人が特定できる場所や連絡先は書かないでください。</p></div>
-  <h2>これまでの日記</h2>${j.diaries.map(d=>`<div class="card dy"><div class="hd"><span class="note">${jst(d.created_at)}</span>${d.hidden?'<span class="tag off">非表示</span>':''}<b style="margin-left:auto;color:var(--pinkd)">エール ${d.yells}</b></div>${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="">`:''}<p>${esc(d.body)}</p></div>`).join('')||'<p class="note">まだ日記がありません</p>'}`},
+  <h2>これまでの写メ日記</h2>${j.diaries.map(d=>`<div class="card dy"><div class="hd"><span class="note">${jst(d.created_at)}</span>${d.hidden?'<span class="tag off">非表示</span>':''}<b style="margin-left:auto;color:var(--pinkd)">エール ${d.yells}</b></div>${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="">`:''}${d.body?`<p>${esc(d.body)}</p>`:''}</div>`).join('')||'<p class="note">まだ写メ日記がありません</p>'}`},
 
  async hito(){const [j,t]=await Promise.all([api('hito'),SESS.role==='trainee'?Promise.resolve({trainees:[]}):api('trainees')]);CACHE.pending=j.items.filter(x=>x.status==='pending').length;
   const st={pending:'<span class="tag wait">チェック待ち</span>',approved:'<span class="tag ok">ガチャに入っています</span>',rejected:'<span class="tag off">見送り</span>'};
@@ -233,9 +233,9 @@ const P={
  async prizes(){const [j,t,ag]=await Promise.all([api('prizes'),api('trainees'),SESS.role==='ops'?api('agencies'):Promise.resolve({agencies:[]})]);CACHE.prizes=j.prizes;CACHE.trainees=t.trainees;CACHE.agencies=ag.agencies;
   return `<div class="row" style="justify-content:space-between"><h1>${SESS.role==='ops'?'ガチャ・景品':'景品'}</h1><button class="btn" data-pzedit="">景品を追加</button></div>
   ${SESS.role==='ops'?`<div class="card row" style="margin-bottom:14px"><label for="wr"><b>当たりの確率</b></label><input class="inp" id="wr" type="number" min="0" max="100" step="0.1" value="${+(j.win_rate*100).toFixed(2)}" style="width:110px">%<button class="btn" id="wrsave">保存</button><span class="note">在庫のある景品がないときは、すべてひとことになります。</span></div>`:''}
-  <div class="tblbox"><table><tr><th>景品</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>対象</th><th>のこり</th><th>状態</th><th></th></tr>
-  ${j.prizes.map(p=>`<tr><td><b>${esc(p.name)}</b></td>${SESS.role==='ops'?`<td>${esc(p.agency)}</td>`:''}<td>${p.trainee?esc(p.trainee):'事務所全体'}</td><td>${p.stock}</td><td>${p.active?(p.stock>0?'<span class="tag ok">ガチャに入っています</span>':'<span class="tag warn">在庫切れ</span>'):'<span class="tag off">停止中</span>'}</td><td><button class="btn ghost" data-pzedit="${p.id}">編集</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">まだ景品がありません</td></tr>'}</table></div>
-  <p class="note">景品は、その事務所の候補生を推しているファンにだけ当たります。</p>`},
+  <div class="tblbox"><table><tr><th>景品</th><th>ガチャ</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>対象</th><th>のこり</th><th>状態</th><th></th></tr>
+  ${j.prizes.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${p.kind==='owabi'?'<span class="tag warn">お詫び</span>':'ふだん'}</td>${SESS.role==='ops'?`<td>${esc(p.agency)}</td>`:''}<td>${p.trainee?esc(p.trainee):'事務所全体'}</td><td>${p.stock}</td><td>${p.active?(p.stock>0?'<span class="tag ok">ガチャに入っています</span>':'<span class="tag warn">在庫切れ</span>'):'<span class="tag off">停止中</span>'}</td><td><button class="btn ghost" data-pzedit="${p.id}">編集</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">まだ景品がありません</td></tr>'}</table></div>
+  <p class="note">景品は、その事務所の候補生を推しているファンにだけ当たります。<br><b>お詫びガチャ</b>：候補生を「辞めた」にすると、その子を推していたファン全員にLINEでお知らせが届き、お詫びガチャを1回引けます。お詫びガチャは必ず当たりで、ここで「お詫びガチャ」にした景品から出ます（ふだんより豪華なものがおすすめ）。受け取りは、ライブがある日に無料で。</p>`},
 
  async tickets(){const [j,ag]=await Promise.all([api('tickets',{agency_id:CACHE.tkag||undefined}),SESS.role==='ops'?api('agencies'):Promise.resolve({agencies:[]})]);CACHE.tickets=j.tickets;
   return `<h1>チケット台帳</h1><div class="card row" style="margin-bottom:12px">
@@ -292,6 +292,7 @@ function pzEdit(id){const p=(CACHE.prizes||[]).find(x=>x.id===id)||{active:true,
  const trs=(CACHE.trainees||[]).filter(t=>SESS.role!=='ops'||!p.agency_id||t.agency_id===p.agency_id);
  modal(`<h2 style="margin-top:0">${id?'景品を編集':'景品を追加'}</h2>
  ${SESS.role==='ops'?`<div class="f"><label for="pa">事務所</label><select class="inp" id="pa" ${id?'disabled':''}>${(CACHE.agencies||[]).map(a=>`<option value="${a.id}" ${a.id===p.agency_id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>`:''}
+ <div class="f"><label for="pk">どのガチャの景品か</label><select class="inp" id="pk" style="width:auto"><option value="normal" ${p.kind!=='owabi'?'selected':''}>ふだんのガチャ</option><option value="owabi" ${p.kind==='owabi'?'selected':''}>お詫びガチャ（推しが辞めたとき）</option></select></div>
  <div class="f"><label for="pn">景品名</label><input class="inp" id="pn" maxlength="60" value="${esc(p.name)}" placeholder="例：サイン入りポストカード"></div>
  <div class="f"><label for="pt">対象の候補生</label><select class="inp" id="pt"><option value="">事務所全体（推している子のだれか）</option>${trs.map(t=>`<option value="${t.id}" data-ag="${t.agency_id}" ${t.id===p.trainee_id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
  <div class="f"><label for="ps">のこりの数</label><input class="inp" id="ps" type="number" min="0" value="${p.stock}" style="width:120px"></div>
@@ -334,10 +335,10 @@ document.addEventListener('click',async e=>{const T=e.target;
  if(b.id==='tsave'){const f=$('tf').files[0];await run(async()=>{const photo=f?await shrink(f,900):undefined;await api('trainee_save',{id:b.dataset.id||undefined,agency_id:$('ta').value,name:$('tn').value,debut:$('td').value,pr:$('tp').value,color:$('tc').value,sort:+$('ts').value||0,public:$('tpub').checked,stage:$('tst').value,photo});closeModal()},'保存しました');return}
  if(b.id==='psave'){const tsel=$('pt');const agFromT=tsel.selectedOptions[0]?.dataset.ag;const ag=SESS.role==='ops'?(b.dataset.ag||$('pa').value):undefined;
   if(SESS.role==='ops'&&tsel.value&&agFromT!==ag){toast('候補生と事務所が合っていません');return}
-  await run(()=>api('prize_save',{id:b.dataset.id||undefined,agency_id:ag,name:$('pn').value,trainee_id:tsel.value||undefined,stock:+$('ps').value||0,active:$('pac').checked}).then(closeModal),'保存しました');return}
+  await run(()=>api('prize_save',{id:b.dataset.id||undefined,agency_id:ag,name:$('pn').value,trainee_id:tsel.value||undefined,stock:+$('ps').value||0,active:$('pac').checked,kind:$('pk').value}).then(closeModal),'保存しました');return}
  if(b.id==='wrsave'){await run(()=>api('win_rate',{value:(+$('wr').value||0)/100}),'確率を保存しました');return}
- if(b.id==='dpost'){const body=$('dbody').value.trim();if(!body){toast('日記を書いてください');return}const f=$('dph').files[0];
-  await run(async()=>{const photo=f?await shrink(f):undefined;await api('diary_add',{trainee_id:$('dtr')?.value,body,photo})},'日記を投稿しました');return}
+ if(b.id==='dpost'){const body=$('dbody').value.trim();const f=$('dph').files[0];if(!f){toast('写真をえらんでください');return}
+  await run(async()=>{const photo=await shrink(f);await api('diary_add',{trainee_id:$('dtr')?.value,body,photo})},'写メ日記を投稿しました');return}
  if(b.dataset.sy){await run(()=>api('staff_yell',{diary_id:b.dataset.sy}),'裏方としてエールを送りました');return}
  if(b.dataset.dhide){await run(()=>api('diary_hide',{id:b.dataset.dhide,hidden:b.dataset.h==='1'}),b.dataset.h==='1'?'非表示にしました':'表示にもどしました');return}
  if(b.id==='hadd'){const body=$('hbody').value.trim();if(!body){toast('ひとことを入れてください');return}await run(()=>api('hito_add',{trainee_id:$('htr')?.value,body}),'追加しました');return}
@@ -352,9 +353,9 @@ document.addEventListener('click',async e=>{const T=e.target;
 const TIP=document.createElement('div');TIP.className='tip';document.body.appendChild(TIP);
 document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){TIP.style.display='none';return}TIP.textContent=t.dataset.tip;TIP.style.display='block';const x=Math.min(e.clientX+12,innerWidth-TIP.offsetWidth-8);TIP.style.left=x+'px';TIP.style.top=(e.clientY-36)+'px'});
 document.addEventListener('touchstart',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){TIP.style.display='none';return}const r=t.getBoundingClientRect();TIP.textContent=t.dataset.tip;TIP.style.display='block';TIP.style.left=Math.max(8,Math.min(r.left,innerWidth-TIP.offsetWidth-8))+'px';TIP.style.top=(r.top-36)+'px'},{passive:true});
-document.addEventListener('change',async e=>{const sg=e.target.closest('[data-stage]');if(sg){const v=sg.value,nm=STG[v];
- if(v==='left'&&!confirm('「辞めた」にすると、ファンから見えなくなり、候補生のログインも止まります。データは消えません。よろしいですか？')){page();return}
- sg.disabled=true;try{await api('trainee_stage',{id:sg.dataset.stage,stage:v});toast(`「${nm}」にしました`)}catch(err){toast(err.message)}page();return}
+document.addEventListener('change',async e=>{if(e.target.id==='dph'){const f=e.target.files[0],im=$('dprev');if(im){if(f){im.src=URL.createObjectURL(f);im.style.display='block'}else im.style.display='none'}return}const sg=e.target.closest('[data-stage]');if(sg){const v=sg.value,nm=STG[v];
+ if(v==='left'&&!confirm('「辞めた」にすると、ファンから見えなくなり、候補生のログインも止まります。推していたファンにはLINEでお知らせが届き、お詫びガチャを1回引けるようになります。データは消えません。よろしいですか？')){page();return}
+ sg.disabled=true;try{const r=await api('trainee_stage',{id:sg.dataset.stage,stage:v});toast(r.owabi?`「${nm}」にしました。推していたファン ${r.owabi.granted}人にお詫びガチャを渡しました${r.owabi.line?`（LINEで ${r.owabi.notified}人にお知らせ）`:''}`:`「${nm}」にしました`)}catch(err){toast(err.message)}page();return}
  if(e.target.id==='tkag'){CACHE.tkag=e.target.value;page()}if(e.target.id==='anag'){CACHE.anag=e.target.value;page()}
  if(e.target.id==='pa'){const ag=e.target.value;document.querySelectorAll('#pt option[data-ag]').forEach(o=>{o.hidden=o.dataset.ag!==ag});if($('pt').selectedOptions[0]?.hidden)$('pt').value=''}});
 if(DEMO){const ops=DEMO==='ops';SESS={role:ops?'ops':'agency',name:ops?'BizLab運営（デモ）':'HIKARIZE（架空）',agency_id:ops?null:'ag1',token:'demo'};
