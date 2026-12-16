@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Myエール 管理画面</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--pink:#E8487D;--pinkd:#C2335F;--pinkl:#FFF1F6;--lav:#7B61C9;--lavl:#F4F0FC;--ink:#2A1F2D;--sub:#6B5F70;--line:#F0E3EA;--bg:#FBF7FA;--plum:#6A1456}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans JP',system-ui,sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--pinkd)}
+.wrap{display:flex;flex-wrap:wrap;min-height:100vh}
+.side{flex:1 1 220px;max-width:240px;background:var(--plum);color:#fff;padding:18px 12px;display:flex;flex-direction:column;gap:4px}
+.side .brand{display:flex;align-items:center;gap:10px;padding:0 6px 14px;font-family:'Zen Maru Gothic',sans-serif;font-weight:900;font-size:18px}
+.side .brand img{width:34px;height:34px}
+.side .who{font-size:12px;color:#F3D7E6;padding:0 8px 12px;line-height:1.6}
+.side button.nav{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:0;color:#F7E6EF;padding:10px 12px;border-radius:10px;font-weight:700;min-height:42px}
+.side button.nav.on{background:#fff;color:var(--plum)}
+.side .badge{margin-left:auto;background:var(--pink);color:#fff;border-radius:999px;font-size:11px;padding:1px 8px}
+.side .out{margin-top:auto;background:none;border:1px solid #B77AA3;color:#F7E6EF;border-radius:10px;padding:8px;min-height:40px}
+.main{flex:999 1 560px;min-width:0;padding:22px 26px 60px}
+h1{font-family:'Zen Maru Gothic',sans-serif;font-weight:900;font-size:24px;margin:0 0 14px}
+h2{font-family:'Zen Maru Gothic',sans-serif;font-weight:900;font-size:18px;margin:22px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.kpi .card b{display:block;font-size:26px;color:var(--pinkd);font-family:'Zen Maru Gothic',sans-serif}
+.kpi .card span{font-size:12px;color:var(--sub)}
+.tblbox{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--sub);font-weight:700;background:#FDF9FB;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:700;font-size:13px;padding:7px 14px;background:var(--pink);color:#fff;border:0;min-height:36px;white-space:nowrap}
+.btn.ghost{background:#fff;color:var(--pinkd);border:1.5px solid #F3C4D6}
+.btn.lav{background:var(--lav)}
+.btn.gray{background:#EEE7EC;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.f{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.f label{font-size:12px;font-weight:700;color:var(--sub)}
+.inp{width:100%;border:1.5px solid #EBD3DE;border-radius:10px;padding:9px 11px;background:#fff;font-size:14px}
+textarea.inp{min-height:110px;resize:vertical;line-height:1.7}
+.note{font-size:12px;color:var(--sub);line-height:1.7}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:8px;padding:2px 7px;white-space:nowrap}
+.tag.ok{color:#1E6B3A;background:#E6F4EA}.tag.warn{color:#8A2A0A;background:#FFE3D6}.tag.wait{color:#5B3FA8;background:#EFEAFB}.tag.off{color:#6B5F70;background:#EEE7EC}
+.av{width:36px;height:36px;border-radius:18px;object-fit:cover;background:var(--pinkl);vertical-align:middle}
+.dy{margin-bottom:10px}
+.dy .hd{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.dy p{margin:0 0 8px;white-space:pre-line;line-height:1.75}
+.dy img.ph{max-width:260px;border-radius:10px;display:block;margin-bottom:8px}
+.modal{position:fixed;inset:0;background:rgba(42,31,45,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:18px;max-width:520px;width:100%;max-height:92vh;overflow:auto;padding:20px}
+.cred{font-family:'Zen Maru Gothic',sans-serif;font-size:22px;font-weight:900;color:var(--pinkd);background:var(--pinkl);border-radius:12px;padding:10px 14px;letter-spacing:.06em;margin:6px 0}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:9px 18px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none;font-size:13px}
+.toast.on{opacity:1}
+.login{max-width:380px;margin:9vh auto;padding:0 16px}
+.login .card{padding:22px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:120px;padding-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:11px;color:var(--sub);height:100%}
+.bars i{display:block;width:100%;max-width:34px;background:var(--pink);border-radius:6px 6px 2px 2px;min-height:2px}
+pre.code{background:#2A1F2D;color:#FCE9F1;border-radius:10px;padding:12px;font-size:11.5px;overflow:auto;white-space:pre}
+@media (max-width:700px){.side{max-width:none;flex-basis:100%;flex-direction:row;flex-wrap:wrap;padding:10px}.side .brand,.side .who{padding:4px 6px}.side button.nav{width:auto;padding:8px 10px;min-height:38px}.side .out{margin:0}.main{padding:16px 14px 50px}}
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const C=window.MY_CONFIG||{};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400)}
+let SESS=null;try{SESS=JSON.parse(sessionStorage.getItem('myyell_sess')||'null')}catch(_){}
+let TAB='',CACHE={};
+async function api(a,p={}){
+ const r=await fetch(C.API_URL,{method:'POST',headers:{'content-type':'application/json','x-session':SESS?.token||''},body:JSON.stringify({...p,a})});
+ const j=await r.json().catch(()=>({error:'通信できませんでした'}));
+ if(r.status===401&&a!=='login'){logout(j.error);throw new Error(j.error)}
+ if(!r.ok)throw new Error(j.error||'うまくいきませんでした');return j}
+function logout(msg){SESS=null;try{sessionStorage.removeItem('myyell_sess')}catch(_){}CACHE={};showLogin(msg)}
+const jst=iso=>{if(!iso)return '';const d=new Date(new Date(iso).getTime()+9*3600e3);return d.toISOString().slice(0,16).replace('T',' ').replace(/-/g,'/')};
+const day=iso=>jst(iso).slice(0,10);
+function ago(iso){if(!iso)return null;return Math.floor((Date.now()-new Date(iso).getTime())/864e5)}
+const cell=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+
+function showLogin(msg){$('app').innerHTML=`<div class="login"><div style="text-align:center;margin-bottom:16px"><img src="icon.png" alt="" style="width:64px;height:64px"><h1 style="margin:8px 0 0">Myエール 管理画面</h1><p class="note">運営・事務所・候補生のかたのログイン</p></div>
+ <form class="card" id="lf"><div class="f"><label for="lid">ログインID</label><input class="inp" id="lid" autocomplete="username" required></div>
+ <div class="f"><label for="lpw">パスワード</label><input class="inp" id="lpw" type="password" autocomplete="current-password" required></div>
+ ${msg?`<p class="note" style="color:var(--pinkd)">${esc(msg)}</p>`:''}<button class="btn" style="width:100%;min-height:44px">ログイン</button></form>
+ <p class="note" style="text-align:center">IDとパスワードは運営（BizLab）または事務所からお渡ししています。</p></div>`;
+ $('lf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const j=await api('login',{id:$('lid').value.trim(),pass:$('lpw').value});SESS=j;try{sessionStorage.setItem('myyell_sess',JSON.stringify(j))}catch(_){}TAB='';shell()}catch(err){showLogin(err.message)}}}
+
+const NAV={ops:[['dash','ダッシュボード'],['agencies','事務所'],['trainees','候補生'],['diaries','日記'],['hito','ひとこと'],['prizes','ガチャ・景品'],['tickets','チケット台帳'],['broadcast','配信']],
+ agency:[['dash','ダッシュボード'],['trainees','候補生'],['diaries','日記・裏方エール'],['hito','ひとこと'],['prizes','景品'],['tickets','チケット台帳']],
+ trainee:[['write','日記を書く'],['hito','ひとこと']]};
+const ROLE={ops:'BizLab運営',agency:'事務所',trainee:'候補生'};
+function shell(){const nav=NAV[SESS.role];if(!TAB)TAB=nav[0][0];
+ $('app').innerHTML=`<div class="wrap"><nav class="side" aria-label="メニュー"><div class="brand"><img src="icon.png" alt="">Myエール</div><div class="who">${SESS.role==="ops"?"":esc(ROLE[SESS.role])+"<br>"}<b>${esc(SESS.name)}</b></div>
+ ${nav.map(([k,l])=>`<button class="nav ${k===TAB?'on':''}" data-nav="${k}">${l}${k==='hito'&&CACHE.pending?`<span class="badge">${CACHE.pending}</span>`:''}</button>`).join('')}
+ <button class="out" id="logout">ログアウト</button></nav><main class="main" id="main"><p class="note">よみこみ中…</p></main></div>`;
+ page()}
+async function page(){const m=$('main');try{m.innerHTML=await P[TAB]()}catch(err){m.innerHTML=`<p class="note" style="color:var(--pinkd)">${esc(err.message)}</p>`}}
+function go(t){TAB=t;shell()}
+
+// ---------- 写真を小さくしてから送る ----------
+async function shrink(file,max=1080){const url=URL.createObjectURL(file);const im=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ng(new Error('写真が読めません'));i.src=url});
+ const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);return c.toDataURL('image/jpeg',.85)}
+
+const P={
+ async dash(){const j=await api('dash');const c=j.counts;CACHE.pending=c.hito_pending;
+  const mx=Math.max(1,...j.days.map(d=>d.n));
+  return `<h1>ダッシュボード</h1><div class="kpi">
+  <div class="card"><b>${c.fans}</b><span>${SESS.role==='ops'?'登録ファン':'推してくれているファン'}</span></div>
+  <div class="card"><b>${c.oshi}</b><span>推し登録</span></div>
+  <div class="card"><b>${c.yells_today}</b><span>今日のエール</span></div>
+  <div class="card"><b>${c.diaries_today}</b><span>今日の日記</span></div>
+  ${SESS.role==='ops'?`<div class="card"><b>${c.spins_today}</b><span>今日のガチャ</span></div>`:''}
+  <div class="card"><b>${c.tickets_open}</b><span>未使用チケット</span></div>
+  <div class="card"><b>${c.hito_pending}</b><span>チェック待ちのひとこと</span></div></div>
+  ${SESS.role==='ops'?`<h2>新しく登録したファン（7日）</h2><div class="card"><div class="bars">${j.days.length?j.days.map(d=>`<div><span>${d.n}</span><i style="height:${Math.round(d.n/mx*90)}px"></i><span>${d.d}</span></div>`).join(''):'<p class="note">まだいません</p>'}</div></div>`:''}
+  <h2>候補生のようす</h2><div class="tblbox"><table><tr><th>名前</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>最後の日記</th><th>エール</th><th>推し登録</th><th>公開</th></tr>
+  ${j.status.map(t=>{const a=ago(t.last_diary);return `<tr><td><b>${esc(t.name)}</b></td>${SESS.role==='ops'?`<td>${esc(t.agency)}</td>`:''}<td>${t.last_diary?(a===0?'今日':a+'日前'):'まだ'} ${a==null||a>=2?'<span class="tag warn">日記が止まり中</span>':'<span class="tag ok">順調</span>'}</td><td>${t.yells}</td><td>${t.oshi}</td><td>${t.public?'<span class="tag ok">公開中</span>':'<span class="tag off">準備中</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">候補生がまだいません</td></tr>'}</table></div>
+  <p class="note">日記が2日以上止まった子には、早めに声をかけましょう。</p>`},
+
+ async agencies(){const j=await api('agencies');CACHE.agencies=j.agencies;
+  return `<div class="row" style="justify-content:space-between"><h1>事務所</h1><button class="btn" data-agedit="">事務所を追加</button></div>
+  <div class="tblbox"><table><tr><th>事務所</th><th>連絡先</th><th>候補生</th><th>ログインID</th><th>スプレッドシート</th><th>状態</th><th></th></tr>
+  ${j.agencies.map(a=>`<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.contact)}</td><td>${a.trainees}人</td><td>${a.login_id?esc(a.login_id):'<span class="tag wait">未発行</span>'}</td><td>${a.sheet_url?'<span class="tag ok">連携中</span>':'<span class="tag off">なし</span>'}</td><td>${a.active?'<span class="tag ok">利用中</span>':'<span class="tag off">停止中</span>'}</td>
+  <td class="row"><button class="btn ghost" data-agedit="${a.id}">編集</button><button class="btn lav" data-agissue="${a.id}">${a.login_id?'パスワード再発行':'ログイン発行'}</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">まだ事務所がありません</td></tr>'}</table></div>`},
+
+ async trainees(){const [j,ag]=await Promise.all([api('trainees'),SESS.role==='ops'?api('agencies'):Promise.resolve({agencies:[]})]);CACHE.trainees=j.trainees;CACHE.agencies=ag.agencies;
+  return `<div class="row" style="justify-content:space-between"><h1>候補生</h1>${SESS.role==='ops'?'<button class="btn" data-tredit="">候補生を登録</button>':''}</div>
+  ${SESS.role==='agency'?'<p class="note">候補生の登録・写真の変更は運営（BizLab）が行います。変更したいときは運営にご連絡ください。</p>':''}
+  <div class="tblbox"><table><tr><th></th><th>名前</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>デビュー予定</th><th>推し登録</th><th>公開</th><th>候補生ログイン</th><th></th></tr>
+  ${j.trainees.map(t=>`<tr><td>${t.photo_url?`<img class="av" src="${esc(t.photo_url)}" alt="">`:'<span class="av" style="display:inline-block"></span>'}</td><td><b>${esc(t.name)}</b></td>${SESS.role==='ops'?`<td>${esc(t.agency)}</td>`:''}<td>${t.debut?t.debut.replace(/-/g,'/'):'未定'}</td><td>${t.oshi}</td>
+  <td>${t.public?'<span class="tag ok">公開中</span>':'<span class="tag off">準備中</span>'}</td><td>${t.login_id?esc(t.login_id):'<span class="tag wait">未発行</span>'}</td>
+  <td class="row">${SESS.role==='ops'?`<button class="btn ghost" data-tredit="${t.id}">編集</button>`:''}<button class="btn lav" data-trissue="${t.id}">${t.login_id?'パスワード再発行':'ログイン発行'}</button></td></tr>`).join('')||'<tr><td colspan="8" class="note">まだ候補生がいません</td></tr>'}</table></div>
+  <p class="note">「公開」にした候補生だけがファンに表示されます。写真がそろってから公開にしてください。</p>`},
+
+ async diaries(){const [j,t]=await Promise.all([api('diaries',{limit:60}),api('trainees')]);CACHE.trainees=t.trainees;CACHE.diaries=j.diaries;
+  return `<h1>日記</h1><div class="card"><h2 style="margin-top:0">代わりに日記を投稿する</h2>
+  <div class="f"><label for="dtr">候補生</label><select class="inp" id="dtr">${t.trainees.map(x=>`<option value="${x.id}">${esc(x.name)}${SESS.role==='ops'?'（'+esc(x.agency)+'）':''}</option>`).join('')}</select></div>
+  <div class="f"><label for="dbody">日記</label><textarea class="inp" id="dbody" maxlength="1000"></textarea></div>
+  <div class="f"><label for="dph">写真（なくてもOK）</label><input type="file" id="dph" accept="image/*"></div>
+  <button class="btn" id="dpost">投稿する</button><p class="note">ふだんは候補生が自分のログインで書きます。ここは代わりに書くとき用です。</p></div>
+  <h2>最近の日記</h2>${j.diaries.map(d=>`<div class="card dy"><div class="hd"><img class="av" src="${esc(d.trainee_photo||'icon.png')}" alt=""><b>${esc(d.trainee)}</b><span class="note">${jst(d.created_at)}</span>${d.hidden?'<span class="tag off">非表示</span>':''}<span style="margin-left:auto" class="note">エール ${d.yells}</span></div>
+  ${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="">`:''}<p>${esc(d.body)}</p><div class="row"><button class="btn ${d.staff_mine?'gray':'lav'}" data-sy="${d.id}" ${d.staff_mine?'disabled':''}>${d.staff_mine?'裏方エール済み':'裏方としてエール'}</button>
+  <button class="btn ghost" data-dhide="${d.id}" data-h="${d.hidden?0:1}">${d.hidden?'表示にもどす':'非表示にする'}</button></div></div>`).join('')||'<p class="note">まだ日記がありません</p>'}
+  <p class="note">スタッフやトレーナーも、日記にエールを送れます。</p>`},
+
+ async write(){const j=await api('diaries',{limit:30});
+  return `<h1>日記を書く</h1><div class="card"><p class="note" style="margin-top:0">今日のお題：<b>${esc(TOPIC())}</b>（3行でOK）</p>
+  <div class="f"><label for="dbody">今日の日記</label><textarea class="inp" id="dbody" maxlength="1000" placeholder="今日の練習のこと、うれしかったこと、くやしかったこと"></textarea></div>
+  <div class="f"><label for="dph">写真（なくてもOK）</label><input type="file" id="dph" accept="image/*"></div>
+  <button class="btn" id="dpost">投稿する</button><p class="note">投稿するとすぐファンに届きます。個人が特定できる場所や連絡先は書かないでください。</p></div>
+  <h2>これまでの日記</h2>${j.diaries.map(d=>`<div class="card dy"><div class="hd"><span class="note">${jst(d.created_at)}</span>${d.hidden?'<span class="tag off">非表示</span>':''}<b style="margin-left:auto;color:var(--pinkd)">エール ${d.yells}</b></div>${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="">`:''}<p>${esc(d.body)}</p></div>`).join('')||'<p class="note">まだ日記がありません</p>'}`},
+
+ async hito(){const [j,t]=await Promise.all([api('hito'),SESS.role==='trainee'?Promise.resolve({trainees:[]}):api('trainees')]);CACHE.pending=j.items.filter(x=>x.status==='pending').length;
+  const st={pending:'<span class="tag wait">チェック待ち</span>',approved:'<span class="tag ok">ガチャに入っています</span>',rejected:'<span class="tag off">見送り</span>'};
+  return `<h1>ひとこと（ガチャのハズレで出る言葉）</h1><div class="card">
+  ${SESS.role!=='trainee'?`<div class="f"><label for="htr">候補生</label><select class="inp" id="htr">${t.trainees.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div>`:''}
+  <div class="f"><label for="hbody">ひとこと（60文字まで）</label><input class="inp" id="hbody" maxlength="60" placeholder="例：今日も見にきてくれてありがとう。明日もがんばれそう！"></div>
+  <button class="btn" id="hadd">追加する</button><p class="note">${SESS.role==='trainee'?'事務所がチェックしてからガチャに入ります。':'ここで追加したひとことは、すぐガチャに入ります。'}</p></div>
+  <h2>一覧</h2><div class="tblbox"><table><tr>${SESS.role!=='trainee'?'<th>候補生</th>':''}<th>ひとこと</th><th>状態</th>${SESS.role!=='trainee'?'<th></th>':''}</tr>
+  ${j.items.map(h=>`<tr>${SESS.role!=='trainee'?`<td>${esc(h.trainee)}${SESS.role==='ops'?'<br><span class="note">'+esc(h.agency)+'</span>':''}</td>`:''}<td>「${esc(h.body)}」</td><td>${st[h.status]}</td>
+  ${SESS.role!=='trainee'?`<td class="row">${h.status!=='approved'?`<button class="btn" data-hset="${h.id}" data-s="approved">OK</button>`:''}${h.status!=='rejected'?`<button class="btn ghost" data-hset="${h.id}" data-s="rejected">見送り</button>`:''}</td>`:''}</tr>`).join('')||'<tr><td colspan="4" class="note">まだありません</td></tr>'}</table></div>`},
+
+ async prizes(){const [j,t,ag]=await Promise.all([api('prizes'),api('trainees'),SESS.role==='ops'?api('agencies'):Promise.resolve({agencies:[]})]);CACHE.prizes=j.prizes;CACHE.trainees=t.trainees;CACHE.agencies=ag.agencies;
+  return `<div class="row" style="justify-content:space-between"><h1>${SESS.role==='ops'?'ガチャ・景品':'景品'}</h1><button class="btn" data-pzedit="">景品を追加</button></div>
+  ${SESS.role==='ops'?`<div class="card row" style="margin-bottom:14px"><label for="wr"><b>当たりの確率</b></label><input class="inp" id="wr" type="number" min="0" max="100" step="0.1" value="${+(j.win_rate*100).toFixed(2)}" style="width:110px">%<button class="btn" id="wrsave">保存</button><span class="note">在庫のある景品がないときは、すべてひとことになります。</span></div>`:''}
+  <div class="tblbox"><table><tr><th>景品</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>対象</th><th>のこり</th><th>状態</th><th></th></tr>
+  ${j.prizes.map(p=>`<tr><td><b>${esc(p.name)}</b></td>${SESS.role==='ops'?`<td>${esc(p.agency)}</td>`:''}<td>${p.trainee?esc(p.trainee):'事務所全体'}</td><td>${p.stock}</td><td>${p.active?(p.stock>0?'<span class="tag ok">ガチャに入っています</span>':'<span class="tag warn">在庫切れ</span>'):'<span class="tag off">停止中</span>'}</td><td><button class="btn ghost" data-pzedit="${p.id}">編集</button></td></tr>`).join('')||'<tr><td colspan="6" class="note">まだ景品がありません</td></tr>'}</table></div>
+  <p class="note">景品は、その事務所の候補生を推しているファンにだけ当たります。</p>`},
+
+ async tickets(){const [j,ag]=await Promise.all([api('tickets',{agency_id:CACHE.tkag||undefined}),SESS.role==='ops'?api('agencies'):Promise.resolve({agencies:[]})]);CACHE.tickets=j.tickets;
+  return `<h1>チケット台帳</h1><div class="card row" style="margin-bottom:12px">
+  ${SESS.role==='ops'?`<label for="tkag"><b>事務所</b></label><select class="inp" id="tkag" style="width:auto">${'<option value="">すべて</option>'+ag.agencies.map(a=>`<option value="${a.id}" ${CACHE.tkag===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>`:''}
+  <label for="tkno"><b>番号で使用済みにする</b></label><input class="inp" id="tkno" placeholder="MY-0000-0000" style="width:170px"><button class="btn" id="tkuse">使用済みにする</button>
+  <button class="btn ghost" id="csv" style="margin-left:auto">スプレッドシート用に保存（CSV）</button></div>
+  <div class="tblbox"><table><tr><th>チケット番号</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>景品</th><th>推し</th><th>当たった人</th><th>当選日</th><th>有効期限</th><th>状態</th><th></th></tr>
+  ${j.tickets.map(k=>`<tr><td><b>${esc(k.no)}</b></td>${SESS.role==='ops'?`<td>${esc(k.agency)}</td>`:''}<td>${esc(k.prize)}</td><td>${esc(k.trainee||'')}</td><td>${esc(k.fan_name)}</td><td>${day(k.won_at)}</td><td>${k.expires.replace(/-/g,'/')}</td><td>${k.used_at?'<span class="tag off">使用済み</span>':'<span class="tag ok">未使用</span>'}</td>
+  <td><button class="btn ${k.used_at?'ghost':''}" data-tku="${esc(k.no)}" data-u="${k.used_at?0:1}">${k.used_at?'未使用にもどす':'使用済みにする'}</button></td></tr>`).join('')||'<tr><td colspan="9" class="note">まだチケットはありません</td></tr>'}</table></div>
+  <p class="note">当たりが出ると、ここに自動で1行ふえます。スプレッドシート連携をしている事務所は、そのシートにも自動で書き込まれます。</p>`},
+
+ async broadcast(){return `<h1>配信</h1><div class="card"><div class="f"><label for="bc">公式LINEの友だち全員に送るメッセージ</label><textarea class="inp" id="bc" maxlength="500"></textarea></div>
+  <button class="btn" id="bcsend">全員に送る</button><p class="note">送ったメッセージは取り消せません。送る前に内容をよく確認してください。LINEの無料メッセージ数を使います。</p></div>`}
+};
+const TOPICS=['今日いちばんがんばったこと','先生に言われてうれしかったこと','いま練習していること','デビューの日にやりたいこと','今日の小さな成長','くやしかったこと、明日やること','最近ハマっているもの','応援してくれる人へのひとこと'];
+const TOPIC=()=>TOPICS[Math.floor((Date.now()+9*3600e3)/864e5)%TOPICS.length];
+
+// ---------- モーダル ----------
+function modal(h){$('mbox').innerHTML=h;$('modal').classList.add('on')}
+function closeModal(){$('modal').classList.remove('on')}
+function credBox(title,j,who){modal(`<h2 style="margin-top:0">${title}</h2><p class="note">この画面を閉じるとパスワードは二度と表示されません。${esc(who)}に安全な方法でお渡しください。</p>
+ <div class="f"><label>ログインID</label><div class="cred">${esc(j.login_id)}</div></div><div class="f"><label>パスワード</label><div class="cred">${esc(j.pass)}</div></div>
+ <p class="note">ログインする場所：${esc(location.href.split('#')[0])}</p><div class="row"><button class="btn" id="mok">閉じる</button></div>`)}
+function agEdit(id){const a=(CACHE.agencies||[]).find(x=>x.id===id)||{active:true};
+ modal(`<h2 style="margin-top:0">${id?'事務所を編集':'事務所を追加'}</h2>
+ <div class="f"><label for="an">事務所名</label><input class="inp" id="an" maxlength="60" value="${esc(a.name)}"></div>
+ <div class="f"><label for="ac">連絡先（担当者・電話など）</label><input class="inp" id="ac" maxlength="200" value="${esc(a.contact)}"></div>
+ <div class="f"><label for="as">チケットを書き込むスプレッドシート（Apps Script のURL）</label><input class="inp" id="as" maxlength="300" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(a.sheet_url)}"></div>
+ <details style="margin:-4px 0 12px"><summary class="note" style="cursor:pointer">スプレッドシート連携のやり方</summary><ol class="note"><li>事務所用のスプレッドシートを作り、「拡張機能 → Apps Script」をひらく</li><li>下のコードを貼って保存</li><li>「デプロイ → 新しいデプロイ → ウェブアプリ」、アクセスできるユーザーを「全員」にしてデプロイ</li><li>出てきたURL（…/exec）を上に貼る</li></ol><pre class="code">${esc(GAS)}</pre></details>
+ <label class="row" style="margin-bottom:14px"><input type="checkbox" id="aa" ${a.active?'checked':''}> 利用中（外すとファンから見えなくなります）</label>
+ <div class="row"><button class="btn" id="asave" data-id="${id||''}">保存</button><button class="btn ghost" id="mok">やめる</button></div>`)}
+function trEdit(id){const t=(CACHE.trainees||[]).find(x=>x.id===id)||{color:'#E8487D',public:false,sort:0};
+ modal(`<h2 style="margin-top:0">${id?'候補生を編集':'候補生を登録'}</h2>
+ <div class="f"><label for="ta">事務所</label><select class="inp" id="ta">${(CACHE.agencies||[]).map(a=>`<option value="${a.id}" ${a.id===t.agency_id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>
+ <div class="f"><label for="tn">名前</label><input class="inp" id="tn" maxlength="40" value="${esc(t.name)}" placeholder="例：天野 ソラ"></div>
+ <div class="f"><label for="td">デビュー予定日</label><input class="inp" id="td" type="date" value="${esc(t.debut||'')}"></div>
+ <div class="f"><label for="tp">ひとこと紹介（ファンに表示）</label><textarea class="inp" id="tp" maxlength="300" style="min-height:70px">${esc(t.pr)}</textarea></div>
+ <div class="f"><label for="tf">写真（正方形に近いものがきれいに出ます）</label>${t.photo_url?`<img class="av" src="${esc(t.photo_url)}" alt="" style="width:64px;height:64px;border-radius:32px">`:''}<input type="file" id="tf" accept="image/*"></div>
+ <div class="row"><div class="f"><label for="tc">テーマ色</label><input type="color" id="tc" value="${esc(t.color)}"></div><div class="f"><label for="ts">ならび順（小さいほど上）</label><input class="inp" id="ts" type="number" value="${t.sort}" style="width:110px"></div></div>
+ <label class="row" style="margin-bottom:14px"><input type="checkbox" id="tpub" ${t.public?'checked':''}> ファンに公開する</label>
+ <div class="row"><button class="btn" id="tsave" data-id="${id||''}">保存</button><button class="btn ghost" id="mok">やめる</button></div>`)}
+function pzEdit(id){const p=(CACHE.prizes||[]).find(x=>x.id===id)||{active:true,stock:10};
+ const trs=(CACHE.trainees||[]).filter(t=>SESS.role!=='ops'||!p.agency_id||t.agency_id===p.agency_id);
+ modal(`<h2 style="margin-top:0">${id?'景品を編集':'景品を追加'}</h2>
+ ${SESS.role==='ops'?`<div class="f"><label for="pa">事務所</label><select class="inp" id="pa" ${id?'disabled':''}>${(CACHE.agencies||[]).map(a=>`<option value="${a.id}" ${a.id===p.agency_id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div>`:''}
+ <div class="f"><label for="pn">景品名</label><input class="inp" id="pn" maxlength="60" value="${esc(p.name)}" placeholder="例：サイン入りポストカード"></div>
+ <div class="f"><label for="pt">対象の候補生</label><select class="inp" id="pt"><option value="">事務所全体（推している子のだれか）</option>${trs.map(t=>`<option value="${t.id}" data-ag="${t.agency_id}" ${t.id===p.trainee_id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+ <div class="f"><label for="ps">のこりの数</label><input class="inp" id="ps" type="number" min="0" value="${p.stock}" style="width:120px"></div>
+ <label class="row" style="margin-bottom:14px"><input type="checkbox" id="pac" ${p.active?'checked':''}> ガチャに入れる</label>
+ <div class="row"><button class="btn" id="psave" data-id="${id||''}" data-ag="${esc(p.agency_id||'')}">保存</button><button class="btn ghost" id="mok">やめる</button></div>`);
+ if(SESS.role==='ops'&&$('pa'))$('pa').dispatchEvent(new Event('change',{bubbles:true}))}
+const GAS=`function doPost(e) {
+  var d = JSON.parse(e.postData.contents);
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+  var safe = function (v) { v = String(v == null ? '' : v); return /^[=+\\-@]/.test(v) ? "'" + v : v; };
+  if (sh.getLastRow() === 0) sh.appendRow(['チケット番号','事務所','景品','推し','当たった人','当選日','有効期限','状態']);
+  if (d.type === 'win') {
+    sh.appendRow([d.no, d.agency, d.prize, d.trainee, d.fan, d.won, d.expires, '未使用'].map(safe));
+  } else {
+    var v = sh.getRange(1, 1, sh.getLastRow(), 1).getValues();
+    for (var i = 0; i < v.length; i++) if (v[i][0] === d.no) { sh.getRange(i + 1, 8).setValue(d.type === 'used' ? '使用済み' : '未使用'); break; }
+  }
+  return ContentService.createTextOutput('ok');
+}`;
+
+// ---------- クリック ----------
+document.addEventListener('click',async e=>{const T=e.target;
+ const nv=T.closest('[data-nav]');if(nv){go(nv.dataset.nav);return}
+ if(T.closest('#logout')){logout();return}
+ if(T.closest('#mok')||T===$('modal')){closeModal();if(CACHE.reload){CACHE.reload=0;page()}return}
+ const b=T.closest('button');if(!b)return;
+ const run=async(fn,okMsg,reload=true)=>{b.disabled=true;try{const r=await fn();if(okMsg)toast(okMsg);if(reload)page();return r}catch(err){toast(err.message)}finally{b.disabled=false}};
+ if(b.dataset.agedit!==undefined){agEdit(b.dataset.agedit);return}
+ if(b.dataset.agissue){if(!confirm('ログイン用のパスワードを発行します。前のパスワードは使えなくなります。よろしいですか？'))return;const j=await run(()=>api('agency_issue',{id:b.dataset.agissue}),'',false);if(j){CACHE.reload=1;credBox('事務所のログイン',j,'事務所の担当者')}return}
+ if(b.dataset.trissue){if(!confirm('候補生のログイン用パスワードを発行します。前のパスワードは使えなくなります。よろしいですか？'))return;const j=await run(()=>api('trainee_issue',{id:b.dataset.trissue}),'',false);if(j){CACHE.reload=1;credBox('候補生のログイン',j,'候補生本人')}return}
+ if(b.dataset.tredit!==undefined){if(!(CACHE.agencies||[]).length){toast('先に事務所を追加してください');return}trEdit(b.dataset.tredit);return}
+ if(b.dataset.pzedit!==undefined){if(SESS.role==='ops'&&!(CACHE.agencies||[]).length){toast('先に事務所を追加してください');return}pzEdit(b.dataset.pzedit);return}
+ if(b.id==='asave'){await run(()=>api('agency_save',{id:b.dataset.id||undefined,name:$('an').value,contact:$('ac').value,sheet_url:$('as').value.trim(),active:$('aa').checked}).then(closeModal),'保存しました');return}
+ if(b.id==='tsave'){const f=$('tf').files[0];await run(async()=>{const photo=f?await shrink(f,900):undefined;await api('trainee_save',{id:b.dataset.id||undefined,agency_id:$('ta').value,name:$('tn').value,debut:$('td').value,pr:$('tp').value,color:$('tc').value,sort:+$('ts').value||0,public:$('tpub').checked,photo});closeModal()},'保存しました');return}
+ if(b.id==='psave'){const tsel=$('pt');const agFromT=tsel.selectedOptions[0]?.dataset.ag;const ag=SESS.role==='ops'?(b.dataset.ag||$('pa').value):undefined;
+  if(SESS.role==='ops'&&tsel.value&&agFromT!==ag){toast('候補生と事務所が合っていません');return}
+  await run(()=>api('prize_save',{id:b.dataset.id||undefined,agency_id:ag,name:$('pn').value,trainee_id:tsel.value||undefined,stock:+$('ps').value||0,active:$('pac').checked}).then(closeModal),'保存しました');return}
+ if(b.id==='wrsave'){await run(()=>api('win_rate',{value:(+$('wr').value||0)/100}),'確率を保存しました');return}
+ if(b.id==='dpost'){const body=$('dbody').value.trim();if(!body){toast('日記を書いてください');return}const f=$('dph').files[0];
+  await run(async()=>{const photo=f?await shrink(f):undefined;await api('diary_add',{trainee_id:$('dtr')?.value,body,photo})},'日記を投稿しました');return}
+ if(b.dataset.sy){await run(()=>api('staff_yell',{diary_id:b.dataset.sy}),'裏方としてエールを送りました');return}
+ if(b.dataset.dhide){await run(()=>api('diary_hide',{id:b.dataset.dhide,hidden:b.dataset.h==='1'}),b.dataset.h==='1'?'非表示にしました':'表示にもどしました');return}
+ if(b.id==='hadd'){const body=$('hbody').value.trim();if(!body){toast('ひとことを入れてください');return}await run(()=>api('hito_add',{trainee_id:$('htr')?.value,body}),'追加しました');return}
+ if(b.dataset.hset){await run(()=>api('hito_set',{id:b.dataset.hset,status:b.dataset.s}),b.dataset.s==='approved'?'ガチャに入れました':'見送りにしました');return}
+ if(b.dataset.tku){await run(()=>api('ticket_use',{no:b.dataset.tku,used:b.dataset.u==='1'}),b.dataset.u==='1'?'使用済みにしました':'未使用にもどしました');return}
+ if(b.id==='tkuse'){const no=$('tkno').value.trim().toUpperCase();if(!no)return;await run(async()=>{const j=await api('ticket_use',{no,used:true});if(j.was_used)toast(`${no} はすでに使用済みでした`);else toast(`${no}（${j.prize}・${j.fan}さん）を使用済みにしました`)},'');return}
+ if(b.id==='csv'){const rows=[['チケット番号','事務所','景品','推し','当たった人','当選日','有効期限','状態']].concat((CACHE.tickets||[]).map(k=>[k.no,k.agency,k.prize,k.trainee||'',k.fan_name,day(k.won_at),k.expires.replace(/-/g,'/'),k.used_at?'使用済み':'未使用']));
+  const csv='﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  const nm=SESS.role==='ops'?((CACHE.agencies||[]).find(x=>x.id===CACHE.tkag)?.name||'全事務所'):SESS.name;a.download=`チケット台帳_${nm}.csv`;document.body.appendChild(a);a.click();a.remove();return}
+ if(b.id==='bcsend'){const text=$('bc').value.trim();if(!text){toast('メッセージを入れてください');return}if(!confirm('公式LINEの友だち全員に送ります。取り消せません。送りますか？'))return;await run(()=>api('broadcast',{text}),'送りました',false);return}
+});
+document.addEventListener('change',e=>{if(e.target.id==='tkag'){CACHE.tkag=e.target.value;page()}
+ if(e.target.id==='pa'){const ag=e.target.value;document.querySelectorAll('#pt option[data-ag]').forEach(o=>{o.hidden=o.dataset.ag!==ag});if($('pt').selectedOptions[0]?.hidden)$('pt').value=''}});
+if(!C.API_URL)$('app').innerHTML='<div class="login"><p class="note">設定がまだです（config.js）</p></div>';
+else if(SESS)api('me').then(()=>shell()).catch(()=>{});else showLogin();
+</script>
+</body>
+</html>
