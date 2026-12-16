@@ -210,7 +210,7 @@ const P={
   <h2>最近の日記</h2>${j.diaries.map(d=>`<div class="card dy"><div class="hd"><img class="av" src="${esc(d.trainee_photo||'icon.png')}" alt=""><b>${esc(d.trainee)}</b><span class="note">${jst(d.created_at)}</span>${d.hidden?'<span class="tag off">非表示</span>':''}<span style="margin-left:auto" class="note">エール ${d.yells}</span></div>
   ${d.photo_url?`<img class="ph" src="${esc(d.photo_url)}" alt="">`:''}<p>${esc(d.body)}</p><div class="row"><button class="btn ${d.staff_mine?'gray':'lav'}" data-sy="${d.id}" ${d.staff_mine?'disabled':''}>${d.staff_mine?'裏方エール済み':'裏方としてエール'}</button>
   <button class="btn ghost" data-dhide="${d.id}" data-h="${d.hidden?0:1}">${d.hidden?'表示にもどす':'非表示にする'}</button></div></div>`).join('')||'<p class="note">まだ日記がありません</p>'}
-  <p class="note">スタッフも、日記にエールを送れます。</p>`},
+  <p class="note">スタッフやプロデューサーも、日記にエールを送れます。</p>`},
 
  async write(){const j=await api('diaries',{limit:30});
   return `<h1>日記を書く</h1><div class="card"><p class="note" style="margin-top:0">今日のお題：<b>${esc(TOPIC())}</b>（3行でOK）</p>
