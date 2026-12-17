@@ -188,13 +188,21 @@ const levelOf=pt=>{let l=1;LVPT.forEach((t,i)=>{if(pt>=t)l=i+1});return l};
 let LASTLV=null,REGC=0;
 function checkLevel(){const l=levelOf(points());if(LASTLV&&l>LASTLV){const c=B.fan.chara||1;document.getElementById('mbox').innerHTML=`<span class="kind win">レベルアップ！</span><div class="lvup"><img src="${CIMG(c,l)}" alt="${esc(CH[c-1])}のLv.${l}"></div><div class="prize">Lv.${l}「${LVNAME[l-1]}」</div><p class="note">応援するほど、キャラが成長します</p><button class="btn wide" id="mclose" style="margin-top:10px">やったね</button>`;document.getElementById('modal').classList.add('on')}LASTLV=l;paintAvatar()}
 function paintAvatar(){const h=document.getElementById('hav');if(!B||!B.fan.chara){h.classList.remove('on');return}h.innerHTML=`<img src="${CIMG(B.fan.chara,levelOf(points()))}" alt="">`;h.classList.add('on')}
+// 事務所ごとのアプリ：URLの ?a=事務所名 で、どの事務所の公式LINEかを決める（1社ずつ独立）
+const AG=(()=>{const q=new URLSearchParams(location.search);let v=(q.get('a')||'').toLowerCase();
+ if(!v){const st=q.get('liff.state');if(st){try{v=(new URLSearchParams(decodeURIComponent(st).split('?')[1]||'').get('a')||'').toLowerCase()}catch(_){}}}
+ try{if(v)localStorage.setItem('myyell_ag',v);else v=localStorage.getItem('myyell_ag')||''}catch(_){}
+ return /^[a-z0-9-]{2,30}$/.test(v)?v:''})();
+let APP=null;
 async function api(a,p={}){
   if(DEMO)return window.DEMO_FAN_API(a,p);
-  const r=await fetch(C.API_URL,{method:'POST',headers:{'content-type':'application/json','x-id-token':TOKEN},body:JSON.stringify({...p,a,who:'fan'})});
+  const r=await fetch(C.API_URL,{method:'POST',headers:{'content-type':'application/json','x-id-token':TOKEN},body:JSON.stringify({...p,a,who:'fan',ag:AG})});
   const j=await r.json().catch(()=>({error:'通信できませんでした'}));
   if(r.status===401){showRelogin(j.error);throw new Error(j.error)}
+  if(r.status===503){showMaint(j.error);throw new Error(j.error)}
   if(!r.ok)throw new Error(j.error||'うまくいきませんでした');
   return j}
+function showMaint(msg){document.getElementById('view').innerHTML=`<div class="center"><div style="font-size:40px">🛠️</div><p style="font-weight:700;font-size:16px;margin:10px 0 6px">メンテナンス中</p><p class="note" style="font-size:14px;color:var(--ink)">${esc(msg||'ただいまメンテナンス中です。しばらくお待ちください')}</p><button class="btn" onclick="location.reload()">もう一度ひらく</button></div>`}
 function showRelogin(msg){document.getElementById('view').innerHTML=`<div class="center"><p class="note" style="font-size:14px;color:var(--ink)">${esc(msg||'LINEのログインが切れました')}</p><button class="btn" onclick="location.reload()">ひらきなおす</button></div>`}
 
 function diaryCard(d){const t=tr(d.trainee_id)||{name:d.trainee,photo_url:d.trainee_photo};
@@ -219,7 +227,7 @@ function regView(){return `<div class="page"><div class="card" style="padding:16
 const R={
  home(){const T=B.trainees;return `<div class="page">
   <div class="hero"><img src="hero.webp" alt="レッスンで踊る練習生と、スマホで応援するファンのイラスト"><div class="cap"><b>デビュー前から、推し活できる。</b><span>毎日の写メ日記にエール、1日1回のガチャ。ぜんぶ無料。</span></div></div>
-  <div class="h2">デビュー予定の候補生</div>
+  <div class="h2">${B.agency&&B.agency.name?esc(B.agency.name)+"の ":""}デビュー予定の候補生</div>
   ${T.length?T.map(t=>`<div class="card tr"><img src="${esc(img(t))}" alt="${esc(t.name)}"><a class="info" href="#t/${t.id}" style="color:inherit;text-decoration:none"><div class="nm">${esc(t.name)}</div><div class="ag">${esc(t.agency)}</div><div class="db">${debutTxt(t)}</div></a>
   <button class="btn sm ${isOshi(t.id)?'oshi-on':''}" data-o="${t.id}">${isOshi(t.id)?'推し中':'推しにする'}</button></div>`).join(''):'<p class="note">候補生は準備中です。もうしばらくお待ちください。</p>'}
   <p class="note">ランキングはありません。エールの数で比べない仕組みです。</p></div>`},
@@ -316,7 +324,7 @@ document.addEventListener('click',async e=>{
  const ks=e.target.closest('[data-ks]');if(ks&&KO){const sh=ks.dataset.ks,k=sh==='round'?'rd':'sq';if(!KO[k])KO[k]=await koDraw(KO.t,sh);const im=document.getElementById('koImg');if(im){im.src=KO[k].toDataURL('image/png');im.classList.toggle('rd',sh==='round')}hitoSave(KO[k],`kosan_${sh}.png`,document.getElementById('koMsg'));return}
  const hc=e.target.closest('[data-hc]');if(hc){const c=COLL[+hc.dataset.hc];if(c)hitoShow(tr(c.trainee_id)||{id:c.trainee_id,name:c.trainee,photo_url:c.trainee_photo,color:c.color,agency:''},c.body,slash(jstYmd(c.created_at)),+c.id);return}
  if(e.target.closest('#copy')){try{await navigator.clipboard.writeText(B.fan.invite_code);toast('コピーしました')}catch(_){toast('コードを長押ししてコピーしてください')}return}
- if(e.target.closest('#share')){const url=(C.APP_URL||location.href.split('#')[0].split('?')[0])+(String(C.APP_URL||'').includes('?')?'&':'?')+'invite='+encodeURIComponent(B.fan.invite_code);
+ if(e.target.closest('#share')){const lid=(B.agency&&B.agency.liff_id)||(APP&&APP.liff_id)||'';const url=lid?`https://liff.line.me/${lid}?invite=${encodeURIComponent(B.fan.invite_code)}`:(location.href.split('#')[0].split('?')[0]+`?a=${encodeURIComponent(AG)}&invite=${encodeURIComponent(B.fan.invite_code)}`);
   const text=`デビュー前のアイドルを無料で応援できる「Myエール」！紹介コード ${B.fan.invite_code} を入れるとガチャが1回ふえるよ\n${url}`;
   try{if(window.liff&&liff.isApiAvailable&&liff.isApiAvailable('shareTargetPicker')){await liff.shareTargetPicker([{type:'text',text}]);return}}catch(_){}
   location.href='https://line.me/R/share?text='+encodeURIComponent(text);return}
@@ -433,10 +441,16 @@ const INV_PARAM=(new URLSearchParams(location.search).get('invite')||'').slice(0
 (async()=>{
  try{
   if(DEMO){await new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='fan-demo.js';sc.onload=ok;sc.onerror=()=>ng(new Error('デモを読み込めませんでした'));document.head.appendChild(sc)});document.getElementById('demotag').hidden=false}
-  else if(C.DEV_TOKEN){TOKEN=C.DEV_TOKEN}
+  else if(C.DEV_TOKEN){TOKEN=C.DEV_TOKEN;if(!AG)throw new Error('URLに ?a=事務所名 をつけてください')}
   else{
-   if(!C.LIFF_ID||!C.API_URL)throw new Error('設定がまだです（config.js）');
-   await liff.init({liffId:C.LIFF_ID});
+   if(!C.API_URL)throw new Error('設定がまだです（config.js）');
+   if(!AG)throw new Error('事務所の公式LINEのメニューからひらいてください');
+   const ar=await fetch(C.API_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({a:'app',ag:AG})});
+   APP=await ar.json().catch(()=>({error:'通信できませんでした'}));
+   if(!ar.ok)throw new Error(APP.error||'ひらけませんでした');
+   if(APP.maintenance){showMaint(APP.maint_msg);return}
+   const lid=APP.liff_id||C.LIFF_ID;if(!lid)throw new Error('この事務所のLINE設定がまだです');
+   await liff.init({liffId:lid});
    if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}
    TOKEN=liff.getIDToken();
   }

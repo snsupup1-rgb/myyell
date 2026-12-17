@@ -109,26 +109,39 @@ function noteFail(id: string) { const v = loginTries.get(id) ?? { n: 0, t: Date.
 
 // ---------- ファン（LINE）の本人確認 ----------
 const idCache = new Map<string, { sub: string; name: string; t: number }>();
-async function lineUser(tok: string | null) {
+async function lineUser(tok: string | null, channelId = "") {
   if (!tok) fail(401, "LINEでひらいてください");
   if (DEV_FAKE_AUTH && tok!.startsWith("dev:")) { const [, sub, name] = tok!.split(":"); return { sub, name: name || "テスト" }; }
-  const c = idCache.get(tok!); if (c && Date.now() - c.t < 5 * 60e3) return c;
+  const ck = `${channelId}|${tok}`;
+  const c = idCache.get(ck); if (c && Date.now() - c.t < 5 * 60e3) return c;
   const r = await fetch("https://api.line.me/oauth2/v2.1/verify", {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ id_token: tok!, client_id: env("LINE_LOGIN_CHANNEL_ID") }),
+    body: new URLSearchParams({ id_token: tok!, client_id: channelId || env("LINE_LOGIN_CHANNEL_ID") }),
   });
   if (!r.ok) fail(401, "LINEのログインが切れました。ひらきなおしてください");
   const j = await r.json();
   const v = { sub: String(j.sub), name: String(j.name ?? ""), t: Date.now() };
-  idCache.set(tok!, v);
+  idCache.set(ck, v);
   if (idCache.size > 500) idCache.clear();
   return v;
 }
-async function fanOf(req: Request) {
-  const u = await lineUser(req.headers.get("x-id-token"));
+// ---------- 事務所ごとのアプリ（1社ずつ独立：公式LINE・ファン・データは事務所ごと、サーバーは1つ） ----------
+type Ag = { id: string; name: string; slug: string; liff_id: string; line_channel_id: string; maintenance: boolean; maint_msg: string; win_rate: number | null };
+async function agencyFor(p: Record<string, unknown>, allowMaint = false) {
+  const slug = String(p.ag ?? "").toLowerCase();
+  if (!/^[a-z0-9-]{2,30}$/.test(slug)) fail(404, "このアプリのURLがちがいます");
+  const [a] = await sql`select id, name, slug, liff_id, line_channel_id, maintenance, maint_msg, win_rate, active from agencies where slug = ${slug}`;
+  if (!a || !a.active) fail(404, "このアプリのURLがちがいます");
+  const [g] = await sql`select value from settings where key = 'maintenance'`;
+  if (g?.value === "1") { a.maintenance = true; if (!a.maint_msg) { const [m] = await sql`select value from settings where key = 'maint_msg'`; a.maint_msg = m?.value ?? ""; } }
+  if (a.maintenance && !allowMaint) fail(503, a.maint_msg || "ただいまメンテナンス中です。しばらくお待ちください");
+  return a as unknown as Ag;
+}
+async function fanOf(req: Request, ag: Ag) {
+  const u = await lineUser(req.headers.get("x-id-token"), ag.line_channel_id);
   const [f] = await sql`
-    insert into fans(line_user_id, name, invite_code) values (${u.sub}, ${u.name}, ${randStr(4) + "-" + randStr(4)})
-    on conflict (line_user_id) do update set name = excluded.name, last_seen = now()
+    insert into fans(agency_id, line_user_id, name, invite_code) values (${ag.id}, ${u.sub}, ${u.name}, ${randStr(4) + "-" + randStr(4)})
+    on conflict (agency_id, line_user_id) do update set name = excluded.name, last_seen = now()
     returning *`;
   return f as unknown as { id: string; name: string; nickname: string | null; chara: number | null; invite_code: string; invited_count: number; invited_by: string | null; bonus_spins: number };
 }
@@ -170,14 +183,14 @@ async function spinsLeft(fan: { id: string; bonus_spins: number }) {
   const used = s?.used ?? 0;
   return Math.max(0, 1 - used) + fan.bonus_spins;
 }
-async function publicTrainees() {
+async function publicTrainees(agencyId: string) {
   return await sql`
     select t.id, t.name, t.debut, t.pr, t.photo_url, t.color, a.name as agency, a.id as agency_id,
       (select count(*)::int from diaries d where d.trainee_id = t.id and not d.hidden) as diaries
     from trainees t join agencies a on a.id = t.agency_id
-    where t.public and t.stage <> 'left' and a.active order by t.debut nulls last, t.sort, t.created_at`;
+    where t.public and t.stage <> 'left' and a.active and a.id = ${agencyId} order by t.debut nulls last, t.sort, t.created_at`;
 }
-async function diaryList(opts: { traineeIds?: string[]; fanId?: string; staffKey?: string; includeHidden?: boolean; limit?: number; before?: string }) {
+async function diaryList(opts: { agencyId?: string; traineeIds?: string[]; fanId?: string; staffKey?: string; includeHidden?: boolean; limit?: number; before?: string }) {
   const lim = Math.min(Math.max(opts.limit ?? 30, 1), 100);
   return await sql`
     select d.id, d.trainee_id, d.body, d.photo_url, d.created_at, d.hidden, t.name as trainee, t.photo_url as trainee_photo,
@@ -187,13 +200,15 @@ async function diaryList(opts: { traineeIds?: string[]; fanId?: string; staffKey
     from diaries d join trainees t on t.id = d.trainee_id join agencies a on a.id = t.agency_id
     where ${opts.includeHidden ? sql`true` : sql`not d.hidden and t.public and a.active`}
       ${opts.traineeIds ? sql`and d.trainee_id = any(${opts.traineeIds}::uuid[])` : sql``}
+      ${opts.agencyId ? sql`and t.agency_id = ${opts.agencyId}` : sql``}
       ${opts.before ? sql`and d.created_at < ${opts.before}` : sql``}
     order by d.created_at desc limit ${lim}`;
 }
 
 // ---------- ファン向け ----------
 async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
-  const fan = await fanOf(req);
+  const ag = await agencyFor(p);
+  const fan = await fanOf(req, ag);
   switch (a) {
     case "boot": {
       const oshi = await sql`select trainee_id, since, oshi_no from oshi where fan_id = ${fan.id}`;
@@ -201,7 +216,8 @@ async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
         (select count(*)::int from collection where fan_id = ${fan.id}) as spins`;
       return {
         fan: { name: fan.name, nickname: fan.nickname, chara: fan.chara, invite_code: fan.invite_code, invited_count: fan.invited_count, invited: !!fan.invited_by },
-        trainees: await publicTrainees(), oshi, spinsLeft: await spinsLeft(fan), stats: st, today: jstDay(),
+        agency: { name: ag.name, slug: ag.slug, liff_id: ag.liff_id },
+        trainees: await publicTrainees(ag.id), oshi, spinsLeft: await spinsLeft(fan), stats: st, today: jstDay(),
         owabi: await sql`select o.trainee_id, t.name as trainee, t.photo_url as trainee_photo, t.color, a.name as agency
           from owabi o join trainees t on t.id = o.trainee_id join agencies a on a.id = t.agency_id
           where o.fan_id = ${fan.id} and o.used_at is null order by o.created_at`,
@@ -214,14 +230,15 @@ async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
         ids = (await sql`select trainee_id from oshi where fan_id = ${fan.id}`).map((r) => r.trainee_id as string);
         if (!ids.length) ids = undefined;
       }
-      return { diaries: await diaryList({ traineeIds: ids, fanId: fan.id, limit: Number(p.limit) || 30, before: typeof p.before === "string" ? p.before : undefined }) };
+      return { diaries: await diaryList({ agencyId: ag.id, traineeIds: ids, fanId: fan.id, limit: Number(p.limit) || 30, before: typeof p.before === "string" ? p.before : undefined }) };
     }
     case "owabi_spin": {
       // お詫びガチャ：辞めた推し1人につき1回。お詫び用の景品（事務所が別に設定）から必ず1つ
       const tid = uuid(p.trainee_id);
       const [o] = await sql`update owabi set used_at = now() where fan_id = ${fan.id} and trainee_id = ${tid} and used_at is null returning trainee_id`;
       if (!o) fail(400, "このお詫びガチャは引けません（もう引いたか、まだありません）");
-      const [t] = await sql`select t.id, t.agency_id, t.name from trainees t where t.id = ${tid}`;
+      const [t] = await sql`select t.id, t.agency_id, t.name from trainees t where t.id = ${tid} and t.agency_id = ${ag.id}`;
+      if (!t) fail(404, "この候補生は見つかりません");
       const cands = await sql`select p.* from prizes p where p.agency_id = ${t.agency_id} and p.kind = 'owabi' and p.active and p.stock > 0
         and (p.trainee_id is null or p.trainee_id = ${tid})`;
       let tk = null;
@@ -238,7 +255,7 @@ async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
     case "oshi": {
       const tid = uuid(p.trainee_id);
       if (p.on) {
-        const [t] = await sql`select t.id from trainees t join agencies a on a.id = t.agency_id where t.id = ${tid} and t.public and t.stage <> 'left' and a.active`;
+        const [t] = await sql`select t.id from trainees t join agencies a on a.id = t.agency_id where t.id = ${tid} and t.agency_id = ${ag.id} and t.public and t.stage <> 'left' and a.active`;
         if (!t) fail(404, "この候補生は見つかりません");
         const row = await sql.begin(async (tx) => {
           const [have] = await tx`select since, oshi_no from oshi where fan_id = ${fan.id} and trainee_id = ${tid}`;
@@ -254,13 +271,13 @@ async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
     }
     case "yell": {
       const did = uuid(p.diary_id);
-      const [d] = await sql`select d.id from diaries d join trainees t on t.id = d.trainee_id where d.id = ${did} and not d.hidden and t.public`;
+      const [d] = await sql`select d.id from diaries d join trainees t on t.id = d.trainee_id where d.id = ${did} and t.agency_id = ${ag.id} and not d.hidden and t.public`;
       if (!d) fail(404, "この日記は見つかりません");
       const r = await sql`insert into yells(diary_id, fan_id) values (${did}, ${fan.id}) on conflict do nothing returning id`;
       const [{ n }] = await sql`select count(*)::int as n from yells where diary_id = ${did}`;
       return { ok: r.length > 0, yells: n };
     }
-    case "spin": return await spin(fan);
+    case "spin": return await spin(fan, ag);
     case "collection": {
       const items = await sql`
         select c.id, c.body, c.ticket_no, c.created_at, c.trainee_id, t.name as trainee, t.photo_url as trainee_photo, t.color,
@@ -289,7 +306,7 @@ async function fanAction(a: string, p: Record<string, unknown>, req: Request) {
       const code = str(p.code, 12, "紹介コード").toUpperCase();
       if (fan.invited_by) fail(400, "紹介コードはもう使っています");
       if (code === fan.invite_code) fail(400, "自分のコードは使えません");
-      const [inv] = await sql`select id from fans where invite_code = ${code}`;
+      const [inv] = await sql`select id from fans where invite_code = ${code} and agency_id = ${ag.id}`;
       if (!inv) fail(404, "紹介コードが見つかりません");
       await sql.begin(async (tx) => {
         const r = await tx`update fans set invited_by = ${inv.id}, bonus_spins = bonus_spins + 1 where id = ${fan.id} and invited_by is null returning id`;
@@ -329,15 +346,15 @@ async function issueTicket(fan: { id: string; name: string; nickname: string | n
 
 // 推しが辞めたとき：推していたファンに「お詫びガチャ」を1回ずつ渡し、LINEでお知らせする
 async function onLeft(tid: string) {
-  const [t] = await sql`select t.name, a.name as agency from trainees t join agencies a on a.id = t.agency_id where t.id = ${tid}`;
+  const [t] = await sql`select t.name, a.name as agency, a.line_token, a.liff_id from trainees t join agencies a on a.id = t.agency_id where t.id = ${tid}`;
   const got = await sql`insert into owabi(fan_id, trainee_id) select fan_id, trainee_id from oshi where trainee_id = ${tid}
     on conflict do nothing returning fan_id`;
   const ids = got.map((r) => r.fan_id as string);
   let notified = 0;
-  const tok = env("LINE_MESSAGING_TOKEN");
+  const tok = (t.line_token as string) || env("LINE_MESSAGING_TOKEN"); // 事務所ごとの公式LINEから送る
   if (tok && ids.length) {
     const users = (await sql`select line_user_id from fans where id = any(${ids}::uuid[])`).map((r) => r.line_user_id as string);
-    const app = env("APP_URL");
+    const app = t.liff_id ? `https://liff.line.me/${t.liff_id}` : env("APP_URL");
     const text = `【Myエール】${t.name}さん（${t.agency}）は、活動を終えることになりました。\nこれまで応援してくださり、本当にありがとうございました。\n\nお詫びとして「お詫びガチャ」を1回引けます。${app ? `\n${app}` : "アプリを開いて、ガチャの画面から引いてください。"}`;
     for (let i = 0; i < users.length; i += 500) {
       const r = await fetch("https://api.line.me/v2/bot/message/multicast", {
@@ -350,7 +367,7 @@ async function onLeft(tid: string) {
   return { granted: ids.length, notified, line: !!tok };
 }
 
-async function spin(fan: { id: string; name: string; nickname: string | null }) {
+async function spin(fan: { id: string; name: string; nickname: string | null }, ag: Ag) {
   // 景品はデビュー日に渡すので、デビュー日を過ぎた推しの景品は出さない
   const oshiT = (await sql`select o.trainee_id, t.agency_id from oshi o join trainees t on t.id = o.trainee_id
     join agencies a on a.id = t.agency_id where o.fan_id = ${fan.id} and t.public and t.stage = 'trainee' and a.active
@@ -358,7 +375,7 @@ async function spin(fan: { id: string; name: string; nickname: string | null }) 
   const ok = await sql`select use_spin(${fan.id}, ${jstDay()}) as ok`;
   if (!ok[0].ok) fail(400, "今日のガチャはおわりです。また明日！");
   const [{ value }] = await sql`select value from settings where key = 'win_rate'`;
-  const rate = Math.min(Math.max(Number(value) || 0, 0), 1);
+  const rate = Math.min(Math.max(Number(ag.win_rate ?? value) || 0, 0), 1); // 事務所ごとの確率（未設定なら全体の確率）
   const tIds = oshiT.map((o) => o.trainee_id), aIds = [...new Set(oshiT.map((o) => o.agency_id))];
   let result: Record<string, unknown> | null = null;
   if (aIds.length && randUnit() < rate) { // 当たりは推しの事務所の景品だけ
@@ -375,7 +392,7 @@ async function spin(fan: { id: string; name: string; nickname: string | null }) 
   if (!result) {
     const pool = await sql`select h.id, h.body, h.trainee_id, t.name as trainee, t.photo_url as trainee_photo, t.color
       from hitokoto h join trainees t on t.id = h.trainee_id join agencies a on a.id = t.agency_id
-      where h.status = 'approved' and t.public and a.active
+      where h.status = 'approved' and t.public and a.active and t.agency_id = ${ag.id}
       ${tIds.length ? sql`and h.trainee_id = any(${tIds}::uuid[])` : sql``}`;
     if (pool.length) {
       const h = randomPick(pool as unknown as { id: string; body: string; trainee_id: string }[]);
@@ -507,7 +524,7 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
     // ----- 事務所 -----
     case "agencies": {
       need(s, "ops");
-      return { agencies: await sql`select a.id, a.name, a.contact, a.sheet_url, a.login_id, a.active, a.created_at,
+      return { agencies: await sql`select a.id, a.name, a.slug, a.contact, a.sheet_url, a.login_id, a.active, a.created_at,
         (select count(*)::int from trainees t where t.agency_id = a.id) as trainees from agencies a order by a.created_at` };
     }
     case "agency_save": {
@@ -703,14 +720,91 @@ async function staffAction(a: string, p: Record<string, unknown>, req: Request) 
     case "broadcast": {
       need(s, "ops");
       const text = str(p.text, 500, "メッセージ");
-      const tok = env("LINE_MESSAGING_TOKEN");
-      if (!tok) fail(400, "配信の設定（LINE_MESSAGING_TOKEN）がまだです");
+      const [ba] = await sql`select line_token from agencies where id = ${uuid(p.agency_id)}`;
+      if (!ba) fail(400, "配信する事務所を選んでください");
+      const tok = (ba.line_token as string) || "";
+      if (!tok) fail(400, "この事務所の公式LINEの配信設定がまだです（保守センターで設定）");
       const r = await fetch("https://api.line.me/v2/bot/message/broadcast", {
         method: "POST", headers: { authorization: `Bearer ${tok}`, "content-type": "application/json", "X-Line-Retry-Key": crypto.randomUUID() },
         body: JSON.stringify({ messages: [{ type: "text", text }] }),
       });
       if (!r.ok) fail(502, `LINEに送れませんでした（${r.status}）`);
       return { ok: true };
+    }
+    // ----- 保守センター（BizLabだけ）：全事務所の状態・LINE設定・メンテナンス -----
+    case "center": {
+      need(s, "ops");
+      const ags = await sql`select a.id, a.name, a.slug, a.active, a.maintenance, a.maint_msg, a.liff_id, a.line_channel_id, a.line_add_url,
+          (a.line_token <> '') as token_set, a.win_rate,
+          (select count(*)::int from trainees t where t.agency_id = a.id and t.stage <> 'left') as trainees,
+          (select count(*)::int from fans f where f.agency_id = a.id) as fans,
+          (select count(*)::int from fans f where f.agency_id = a.id and f.last_seen > now() - interval '7 days') as active_7d,
+          (select max(d.created_at) from diaries d join trainees t on t.id = d.trainee_id where t.agency_id = a.id) as last_diary,
+          (select count(*)::int from inquiries q where q.agency_id = a.id and q.status <> 'done') as open_inq
+        from agencies a order by a.created_at`;
+      const st = Object.fromEntries((await sql`select key, value from settings where key in ('maintenance','maint_msg','win_rate')`).map((r) => [r.key, r.value]));
+      return { agencies: ags, maintenance: st.maintenance === "1", maint_msg: st.maint_msg ?? "", win_rate: Number(st.win_rate ?? 0) };
+    }
+    case "agency_line_save": {
+      need(s, "ops");
+      const id = uuid(p.id);
+      const slug = String(p.slug ?? "").trim().toLowerCase();
+      if (!/^[a-z0-9-]{2,30}$/.test(slug)) fail(400, "URL名は半角の英小文字・数字・ハイフンで2〜30文字にしてください");
+      const liff = str(p.liff_id, 60, "LIFF ID", false), ch = str(p.line_channel_id, 20, "チャネルID", false);
+      if (liff && !/^[0-9]+-[A-Za-z0-9]+$/.test(liff)) fail(400, "LIFF IDの形がちがいます（例：1234567890-AbCdEfGh）");
+      if (ch && !/^[0-9]+$/.test(ch)) fail(400, "チャネルIDは数字だけです");
+      const wr = p.win_rate === null || p.win_rate === "" || p.win_rate === undefined ? null : Number(p.win_rate);
+      if (wr !== null && !(wr >= 0 && wr <= 1)) fail(400, "確率は0〜100%で入れてください");
+      const [dup] = await sql`select id from agencies where slug = ${slug} and id <> ${id}`;
+      if (dup) fail(400, "このURL名はほかの事務所が使っています");
+      const add = str(p.line_add_url, 200, "友だち追加URL", false);
+      if (add && !/^https:\/\/(lin\.ee|line\.me)\/[\w@%./?=&-]+$/.test(add)) fail(400, "友だち追加URLは https://lin.ee/… の形で入れてください");
+      const tok = typeof p.line_token === "string" && p.line_token.trim() ? p.line_token.trim() : null;
+      const [r] = await sql`update agencies set slug = ${slug}, liff_id = ${liff}, line_channel_id = ${ch}, win_rate = ${wr}, line_add_url = ${add}
+        ${tok ? sql`, line_token = ${tok}` : sql``} ${p.clear_token === true ? sql`, line_token = ''` : sql``} where id = ${id} returning id`;
+      if (!r) fail(404, "事務所が見つかりません");
+      return { ok: true };
+    }
+    case "maintenance": {
+      need(s, "ops");
+      const on = p.on === true, msg = str(p.msg, 200, "お知らせ文", false);
+      if (p.scope === "all") {
+        await sql`insert into settings(key, value) values ('maintenance', ${on ? "1" : "0"}), ('maint_msg', ${msg})
+          on conflict (key) do update set value = excluded.value`;
+      } else {
+        const [r] = await sql`update agencies set maintenance = ${on}, maint_msg = ${msg} where id = ${uuid(p.agency_id)} returning id`;
+        if (!r) fail(404, "事務所が見つかりません");
+      }
+      return { ok: true };
+    }
+    // ----- 問い合わせ窓口（事務所 → BizLab） -----
+    case "inq_list": {
+      need(s, "ops", "agency");
+      const ag = s.r === "agency" ? s.id : null;
+      return { inquiries: await sql`select q.*, a.name as agency from inquiries q join agencies a on a.id = q.agency_id
+        ${ag ? sql`where q.agency_id = ${ag}` : sql``} order by (q.status = 'done'), q.updated_at desc limit 300` };
+    }
+    case "inq_add": {
+      need(s, "ops", "agency");
+      const agId = s.r === "agency" ? s.id : uuid(p.agency_id);
+      const kind = ["trouble", "question", "request", "other"].includes(String(p.kind)) ? String(p.kind) : "other";
+      const title = str(p.title, 80, "件名"), body = str(p.body, 2000, "内容");
+      const [r] = await sql`insert into inquiries(agency_id, kind, title, body, created_by) values (${agId}, ${kind}, ${title}, ${body}, ${s.nm ?? s.r}) returning id`;
+      return { id: r.id };
+    }
+    case "inq_set": {
+      need(s, "ops");
+      const status = ["open", "doing", "done"].includes(String(p.status)) ? String(p.status) : fail(400, "状態がちがいます");
+      const reply = str(p.reply, 2000, "返信", false);
+      const [r] = await sql`update inquiries set status = ${status}, reply = ${reply}, updated_at = now() where id = ${uuid(p.id)} returning id`;
+      if (!r) fail(404, "問い合わせが見つかりません");
+      return { ok: true };
+    }
+    case "myapp": {
+      // 事務所が自社の公式LINE（友だち追加のQR）を確認する
+      need(s, "agency");
+      const [a] = await sql`select name, slug, line_add_url, maintenance from agencies where id = ${s.id}`;
+      return { app: a };
     }
     case "me": return { role: s.r, name: s.nm, id: s.id, agency_id: s.ag ?? (s.r === "agency" ? s.id : null) };
   }
@@ -727,7 +821,12 @@ Deno.serve(async (req) => {
     if (len > 6 * 1024 * 1024) fail(413, "データが大きすぎます");
     const p = await req.json().catch(() => ({})) as Record<string, unknown>;
     const a = String(p.a ?? "");
-    const out = p.who === "fan" && FAN_ACTIONS.has(a) ? await fanAction(a, p, req) : await staffAction(a, p, req);
+    let out;
+    if (a === "app") {
+      // ファン画面がLINEにつなぐ前に読む、事務所ごとの設定（公開してよいものだけ）
+      const g = await agencyFor(p, true);
+      out = { name: g.name, slug: g.slug, liff_id: g.liff_id, maintenance: g.maintenance, maint_msg: g.maintenance ? (g.maint_msg || "ただいまメンテナンス中です。しばらくお待ちください") : "" };
+    } else out = p.who === "fan" && FAN_ACTIONS.has(a) ? await fanAction(a, p, req) : await staffAction(a, p, req);
     return json(out);
   } catch (e) {
     if (e instanceof E) return json({ error: e.message }, e.status);

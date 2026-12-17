@@ -5,8 +5,13 @@ let seed=20261216;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return 
 const jstDay=(t=now)=>new Date(t+9*3600e3).toISOString().slice(0,10);
 const at=(daysAgo,h)=>new Date(Date.parse(jstDay(now-daysAgo*DAY)+'T00:00:00+09:00')+h*3600e3+Math.floor(rnd()*3600e3)).toISOString();
 const id=()=>Math.random().toString(36).slice(2,10);
-const A=[{id:'ag1',name:'HIKARIZE（架空）',contact:'担当 山田（架空）',sheet_url:'https://script.google.com/macros/s/DEMO/exec',login_id:'ADEMO1',active:true,created_at:at(40,10)},
-         {id:'ag2',name:'STELLA BOX（架空）',contact:'担当 佐藤（架空）',sheet_url:'',login_id:'ADEMO2',active:true,created_at:at(35,10)}];
+const A=[{id:'ag1',name:'HIKARIZE（架空）',contact:'担当 山田（架空）',sheet_url:'https://script.google.com/macros/s/DEMO/exec',login_id:'ADEMO1',active:true,created_at:at(40,10),slug:'hikarize',liff_id:'2000000001-DEMOhkrz',line_channel_id:'2000000001',token_set:true,line_add_url:'https://lin.ee/DEMO-hikarize',maintenance:false,maint_msg:'',win_rate:null},
+         {id:'ag2',name:'STELLA BOX（架空）',contact:'担当 佐藤（架空）',sheet_url:'',login_id:'ADEMO2',active:true,created_at:at(35,10),slug:'stellabox',liff_id:'2000000002-DEMOstlb',line_channel_id:'2000000002',token_set:false,line_add_url:'',maintenance:false,maint_msg:'',win_rate:0.08}];
+// 問い合わせ（架空）
+const Q=[{id:'q1',agency_id:'ag2',kind:'request',title:'お詫びガチャの景品を追加したい',body:'チェキ券をもう10枚ふやしたいです。',status:'open',reply:'',created_at:at(0,15)},
+ {id:'q2',agency_id:'ag1',kind:'trouble',title:'候補生がログインできない',body:'早瀬がパスワードを忘れたそうです。',status:'doing',reply:'新しいパスワードを発行して、担当の山田さんにお送りします。',created_at:at(1,11)},
+ {id:'q3',agency_id:'ag1',kind:'question',title:'景品の受け渡し日について',body:'デビュー日が延期になった場合はどうなりますか？',status:'done',reply:'デビュー日を変えると、受け取り日も自動で同じ日に変わります。',created_at:at(5,18)}];
+let GMAINT=false,GMSG='';
 const T=[{stage:'trainee',id:'t1',agency_id:'ag1',name:'天野 ソラ',debut:'2027-02-14',pr:'ダンス未経験からスタート。苦手なターンを毎日100回練習中。',photo_url:'demo_t1.webp',color:'#B79CE8',public:true,sort:0,login_id:'TDEMO1',pace:.9,pop:1.3},
          {stage:'trainee',id:'t2',agency_id:'ag1',name:'七瀬 ハル',debut:'2027-02-14',pr:'歌が好きで、高音をのばすのが目標。ムードメーカー担当。',photo_url:'demo_t2.webp',color:'#8FCBA8',public:true,sort:1,login_id:'TDEMO2',pace:.75,pop:1.0},
          {stage:'trainee',id:'t3',agency_id:'ag1',name:'早瀬 リク',debut:'2027-03-21',pr:'人前で話すのが苦手。でも日記なら素直に書ける。',photo_url:'demo_t3.webp',color:'#F4A7BF',public:true,sort:2,login_id:'TDEMO3',pace:.5,pop:.7,stop:3},
@@ -27,8 +32,8 @@ T.forEach(t=>{for(let d=34;d>=0;d--){const growth=1+(34-d)/20;
    if(rnd()<.6)Y.push({diary_id:di.id,fan:null,staff:'ag:'+t.agency_id,created_at:at(d,21)})}
   const no=Math.round((1.5+rnd()*2.5)*t.pop*growth);for(let k=0;k<no;k++)O.push({trainee_id:t.id,fan:'f'+Math.floor(rnd()*400),since:jstDay(now-d*DAY)});
   const g=Math.round((6+rnd()*6)*t.pop*growth);for(let k=0;k<g;k++){const h=H.filter(x=>x.trainee_id===t.id&&x.status==='approved');G.push({trainee_id:t.id,hitokoto_id:h.length?h[Math.floor(rnd()*h.length)].id:null,created_at:at(d,12)})}}});
-P.push({id:'p1',agency_id:'ag1',trainee_id:null,name:'サイン入りポストカード',stock:12,active:true,created_at:at(30,10)},{id:'p2',agency_id:'ag1',trainee_id:'t1',name:'ライブ招待（ペア）',stock:2,active:true,created_at:at(30,10)},
- {id:'p3',agency_id:'ag1',trainee_id:null,name:'直筆メッセージカード',stock:0,active:true,created_at:at(30,10)},{id:'p4',agency_id:'ag2',trainee_id:null,name:'限定スマホ壁紙',stock:50,active:true,created_at:at(25,10)},
+P.push({id:'p1',agency_id:'ag1',trainee_id:null,name:'サイン入りポストカード',stock:12,active:true,created_at:at(30,10)},{id:'p2',agency_id:'ag1',trainee_id:'t1',name:'ライブ無料券',stock:2,active:true,created_at:at(30,10)},
+ {id:'p3',agency_id:'ag1',trainee_id:null,name:'チェキ券5枚',stock:0,active:true,created_at:at(30,10)},{id:'p4',agency_id:'ag2',trainee_id:null,name:'限定スマホ壁紙',stock:50,active:true,created_at:at(25,10)},
  {id:'p5',agency_id:'ag1',trainee_id:null,kind:'owabi',name:'チェキ券5枚＋ライブ無料券',stock:19,active:true,created_at:at(20,10)});
 P.forEach(x=>{x.kind=x.kind||'normal'});
 const FN=['ゆい','みさき','さき','あや','りな','まい','かな','ももか','ひな','なつみ'];
@@ -87,6 +92,15 @@ window.DEMO_API=async function(S,a,p){await new Promise(r=>setTimeout(r,120));
  case 'agency_save':case 'trainee_save':return {ok:true};
  case 'trainee_stage':{const t=T.find(x=>x.id===p.id&&inScope(x.id));if(!t)fail('この操作はできません');const was=t.stage;t.stage=p.stage;if(p.stage==='left')t.public=false;const n=O.filter(o=>o.trainee_id===t.id).length;return {ok:true,owabi:p.stage==='left'&&was!=='left'?{granted:n,notified:n,line:true}:null}}
  case 'broadcast':fail('デモでは配信できません');
+ case 'center':{if(S.role!=='ops')fail('この操作はできません');return {maintenance:GMAINT,maint_msg:GMSG,win_rate:WIN,agencies:A.map(a=>{const ts=T.filter(t=>t.agency_id===a.id).map(t=>t.id);const fans=new Set(O.filter(o=>ts.includes(o.trainee_id)).map(o=>o.fan)).size;const ld=D.filter(d=>ts.includes(d.trainee_id)).map(d=>d.created_at).sort().pop()||null;
+  return {id:a.id,name:a.name,slug:a.slug,active:a.active,maintenance:a.maintenance,maint_msg:a.maint_msg,liff_id:a.liff_id,line_channel_id:a.line_channel_id,line_add_url:a.line_add_url,token_set:a.token_set,win_rate:a.win_rate,trainees:T.filter(t=>t.agency_id===a.id&&t.stage!=='left').length,fans,active_7d:Math.round(fans*.62),last_diary:ld,open_inq:Q.filter(q=>q.agency_id===a.id&&q.status!=='done').length}})}}
+ case 'agency_line_save':{const a=A.find(x=>x.id===p.id);if(!a)fail('事務所が見つかりません');if(!/^[a-z0-9-]{2,30}$/.test(p.slug||''))fail('URL名は半角の英小文字・数字・ハイフンで2〜30文字にしてください');if(A.some(x=>x.slug===p.slug&&x.id!==a.id))fail('このURL名はほかの事務所が使っています');
+  Object.assign(a,{slug:p.slug,liff_id:p.liff_id||'',line_channel_id:p.line_channel_id||'',line_add_url:p.line_add_url||'',win_rate:p.win_rate??null});if(p.line_token)a.token_set=true;return {ok:true}}
+ case 'maintenance':{if(p.scope==='all'){GMAINT=!!p.on;GMSG=p.msg||'';return {ok:true}}const a=A.find(x=>x.id===p.agency_id);a.maintenance=!!p.on;a.maint_msg=p.msg||'';return {ok:true}}
+ case 'inq_list':return {inquiries:Q.filter(q=>S.role==='ops'||q.agency_id===myAg).map(q=>({...q,agency:ag(q.agency_id).name,updated_at:q.created_at})).sort((x,y)=>(x.status==='done')-(y.status==='done')||y.created_at.localeCompare(x.created_at))};
+ case 'inq_add':{Q.unshift({id:id(),agency_id:myAg||p.agency_id,kind:p.kind,title:p.title,body:p.body,status:'open',reply:'',created_at:new Date().toISOString()});return {ok:true}}
+ case 'inq_set':{const q=Q.find(x=>x.id===p.id);Object.assign(q,{status:p.status,reply:p.reply||''});return {ok:true}}
+ case 'myapp':{const a=ag(myAg);return {app:{name:a.name,slug:a.slug,line_add_url:a.line_add_url,maintenance:a.maintenance}}}
  }
  fail('デモではこの操作はできません')};
 })();

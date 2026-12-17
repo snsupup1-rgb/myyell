@@ -78,6 +78,7 @@ pre.code{background:#2A1F2D;color:#FCE9F1;border-radius:10px;padding:12px;font-s
 @media (max-width:700px){.side{max-width:none;flex-basis:100%;flex-direction:row;flex-wrap:wrap;padding:10px}.side .brand,.side .who{padding:4px 6px}.side button.nav{width:auto;padding:8px 10px;min-height:38px}.side .out{margin:0}.main{padding:16px 14px 50px}}
 </style>
 <script src="config.js"></script>
+<script src="qrcode.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -110,13 +111,13 @@ function showLogin(msg){$('app').innerHTML=`<div class="login"><div style="text-
  <p class="note" style="text-align:center">IDとパスワードは運営（BizLab）または事務所からお渡ししています。</p></div>`;
  $('lf').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;try{const j=await api('login',{id:$('lid').value.trim(),pass:$('lpw').value});SESS=j;try{sessionStorage.setItem('myyell_sess',JSON.stringify(j))}catch(_){}TAB='';shell()}catch(err){showLogin(err.message)}}}
 
-const NAV={ops:[['dash','ダッシュボード'],['analytics','データ分析'],['agencies','事務所'],['trainees','候補生'],['diaries','写メ日記'],['hito','ひとこと'],['prizes','ガチャ・景品'],['tickets','チケット台帳'],['broadcast','配信']],
- agency:[['dash','ダッシュボード'],['analytics','データ分析'],['trainees','候補生'],['diaries','写メ日記・裏方エール'],['hito','ひとこと'],['prizes','景品'],['tickets','チケット台帳']],
+const NAV={ops:[['center','保守センター'],['dash','ダッシュボード'],['analytics','データ分析'],['agencies','事務所'],['trainees','候補生'],['diaries','写メ日記'],['hito','ひとこと'],['prizes','ガチャ・景品'],['tickets','チケット台帳'],['broadcast','配信']],
+ agency:[['dash','ダッシュボード'],['analytics','データ分析'],['trainees','候補生'],['diaries','写メ日記・裏方エール'],['hito','ひとこと'],['prizes','景品'],['tickets','チケット台帳'],['inquiry','問い合わせ']],
  trainee:[['write','写メ日記を書く'],['hito','ひとこと']]};
 const ROLE={ops:'BizLab運営',agency:'事務所',trainee:'候補生'};
 function shell(){const nav=NAV[SESS.role];if(!TAB)TAB=nav[0][0];
  $('app').innerHTML=`<div class="wrap"><nav class="side" aria-label="メニュー"><div class="brand"><img src="icon.png" alt="">Myエール</div><div class="who">${SESS.role==="ops"?"":esc(ROLE[SESS.role])+"<br>"}<b>${esc(SESS.name)}</b></div>
- ${nav.map(([k,l])=>`<button class="nav ${k===TAB?'on':''}" data-nav="${k}">${l}${k==='hito'&&CACHE.pending?`<span class="badge">${CACHE.pending}</span>`:''}</button>`).join('')}
+ ${nav.map(([k,l])=>`<button class="nav ${k===TAB?'on':''}" data-nav="${k}">${l}${k==='hito'&&CACHE.pending?`<span class="badge">${CACHE.pending}</span>`:''}${k==='center'&&CACHE.openInq?`<span class="badge">${CACHE.openInq}</span>`:''}</button>`).join('')}
  <button class="out" id="logout">ログアウト</button></nav><main class="main" id="main"><p class="note">よみこみ中…</p></main></div>`;
  page()}
 async function page(){const m=$('main');try{m.innerHTML=await P[TAB]()}catch(err){m.innerHTML=`<p class="note" style="color:var(--pinkd)">${esc(err.message)}</p>`}}
@@ -140,7 +141,7 @@ const P={
   ${SESS.role==='ops'?`<h2>新しく登録したファン（7日）</h2><div class="card"><div class="bars">${j.days.length?j.days.map(d=>`<div><span>${d.n}</span><i style="height:${Math.round(d.n/mx*90)}px"></i><span>${d.d}</span></div>`).join(''):'<p class="note">まだいません</p>'}</div></div>`:''}
   <h2>候補生のようす</h2><div class="tblbox"><table><tr><th>名前</th>${SESS.role==='ops'?'<th>事務所</th>':''}<th>最後の写メ日記</th><th>エール</th><th>推し登録</th><th>公開</th></tr>
   ${j.status.filter(t=>t.stage!=='left').map(t=>{const a=ago(t.last_diary);return `<tr><td><b>${esc(t.name)}</b></td>${SESS.role==='ops'?`<td>${esc(t.agency)}</td>`:''}<td>${t.last_diary?(a===0?'今日':a+'日前'):'まだ'} ${a==null||a>=2?'<span class="tag warn">写メ日記が止まり中</span>':'<span class="tag ok">順調</span>'}</td><td>${t.yells}</td><td>${t.oshi}</td><td>${t.stage==='left'?stTag('left'):t.public?'<span class="tag ok">公開中</span>':'<span class="tag off">準備中</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="note">候補生がまだいません</td></tr>'}</table></div>
-  <p class="note">写メ日記が2日以上止まった子には、早めに声をかけましょう。</p>`},
+  <p class="note">写メ日記が2日以上止まった子には、早めに声をかけましょう。</p>${SESS.role==='agency'?await myLineCard():''}`},
 
  async analytics(){
   const ag=SESS.role==='ops'?await api('agencies'):{agencies:[]};
@@ -247,9 +248,68 @@ const P={
   <td>${!can?`<span class="note">${st==='expired'?'受け取りの日は終了':'デビュー日に'}</span>`:`<button class="btn ${k.used_at?'ghost':''}" data-tku="${esc(k.no)}" data-u="${k.used_at?0:1}">${k.used_at?'未使用にもどす':'使用済みにする'}</button>`}</td></tr>`}).join('')||'<tr><td colspan="9" class="note">まだチケットはありません</td></tr>'}</table></div>
   <p class="note">景品のお渡しは、その候補生のデビュー日の当日だけです（デビュー日が変わると、受け取り日も変わります）。<br>候補生が「辞めた」になったときは、事務所のライブがある日に無料でお渡しください（ライブを見ない人は入場料なし）。<br>当たりが出ると、ここに自動で1行ふえます。スプレッドシート連携をしている事務所は、そのシートにも自動で書き込まれます。</p>`},
 
- async broadcast(){return `<h1>配信</h1><div class="card"><div class="f"><label for="bc">公式LINEの友だち全員に送るメッセージ</label><textarea class="inp" id="bc" maxlength="500"></textarea></div>
-  <button class="btn" id="bcsend">全員に送る</button><p class="note">送ったメッセージは取り消せません。送る前に内容をよく確認してください。LINEの無料メッセージ数を使います。</p></div>`}
+ async broadcast(){const j=await api('center');return `<h1>配信</h1><div class="card"><div class="f"><label for="bcag">どの事務所の公式LINEから送るか</label><select class="inp" id="bcag" style="width:auto"><option value="">えらんでください</option>${j.agencies.filter(a=>a.token_set).map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
+  <div class="f"><label for="bc">その公式LINEの友だち全員に送るメッセージ</label><textarea class="inp" id="bc" maxlength="500"></textarea></div>
+  <button class="btn" id="bcsend">全員に送る</button><p class="note">送ったメッセージは取り消せません。送る前に内容をよく確認してください。<br>友だち1人に1回送ると1通です。無料プランは月200通まで（超えると送れません）。写メ日記のたびに送ると通数が増えるので、まとめて送るのがおすすめです。<br>配信の設定がまだの事務所は、保守センターの「LINE設定」で入れると、ここに出てきます。</p></div>`},
+
+ // ---------- 保守センター（BizLabだけ）：全事務所の状態・LINE設定・メンテナンス・問い合わせ ----------
+ async center(){const [j,q]=await Promise.all([api('center'),api('inq_list')]);CACHE.center=j;CACHE.inq=q.inquiries;CACHE.openInq=q.inquiries.filter(x=>x.status!=='done').length;
+  const nOk=j.agencies.filter(a=>a.active&&a.liff_id&&a.line_channel_id&&a.token_set).length;
+  return `<h1>保守センター</h1>
+  <div class="kpi"><div class="card"><b>${j.agencies.length}</b><span>事務所（LINE設定OK ${nOk}社）</span></div>
+  <div class="card"><b>${j.agencies.reduce((a,x)=>a+x.fans,0)}</b><span>ファン（全社）・7日で来た人 ${j.agencies.reduce((a,x)=>a+x.active_7d,0)}</span></div>
+  <div class="card"><b>${CACHE.openInq}</b><span>未対応の問い合わせ</span></div>
+  <div class="card"><b style="font-size:20px">${j.maintenance?'メンテ中':'ふつう'}</b><span>全体の状態</span></div></div>
+  <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">全体メンテナンス</h3><p class="note" style="margin-top:0">ONにすると、すべての事務所のファン画面が「メンテナンス中」になります（管理画面はそのまま使えます）。</p>
+  <div class="row"><input class="inp" id="gmsg" maxlength="200" placeholder="お知らせ文（例：12/20 2時〜4時は点検のため使えません）" value="${esc(j.maint_msg)}" style="flex:1;min-width:240px"><button class="btn ${j.maintenance?'':'lav'}" data-gmaint="${j.maintenance?0:1}">${j.maintenance?'メンテナンスを終える':'全体をメンテナンスにする'}</button></div></div>
+  <h2>事務所ごとの状態</h2><div class="tblbox"><table><tr><th>事務所</th><th>アプリのURL名</th><th>LINE設定</th><th>ファン</th><th>7日で来た人</th><th>最後の写メ日記</th><th>問い合わせ</th><th>状態</th><th></th></tr>
+  ${j.agencies.map(a=>{const miss=[!a.liff_id&&'ミニアプリ',!a.line_channel_id&&'ログイン',!a.token_set&&'配信'].filter(Boolean);const d=ago(a.last_diary);
+   return `<tr><td><b>${esc(a.name)}</b></td><td>${a.slug?esc(a.slug):'<span class="tag wait">未設定</span>'}</td>
+   <td>${miss.length?`<span class="tag warn">${miss.join('・')}が未設定</span>`:'<span class="tag ok">OK</span>'}</td><td>${a.fans}</td><td>${a.active_7d}</td>
+   <td>${a.last_diary?(d===0?'今日':d+'日前'):'—'}</td><td>${a.open_inq?`<span class="tag warn">未対応 ${a.open_inq}</span>`:'—'}</td>
+   <td>${!a.active?'<span class="tag off">停止中</span>':a.maintenance?'<span class="tag warn">メンテ中</span>':'<span class="tag ok">公開中</span>'}</td>
+   <td><div class="row" style="flex-wrap:nowrap"><button class="btn lav" data-lineedit="${a.id}">LINE設定</button><button class="btn ghost" data-amaint="${a.id}">${a.maintenance?'メンテ終了':'メンテにする'}</button></div></td></tr>`}).join('')||'<tr><td colspan="9" class="note">まだ事務所がありません</td></tr>'}</table></div>
+  <p class="note">事務所ごとに公式LINEがあり、ファン・写メ日記・景品などのデータも事務所ごとに分かれています。サーバーは1つなので、直すと全社に反映されます。</p>
+  <h2>問い合わせ窓口</h2>${inqList(q.inquiries,true)}`},
+
+ // ---------- 問い合わせ（事務所 → BizLab） ----------
+ async inquiry(){const q=await api('inq_list');return `<h1>問い合わせ</h1><div class="card"><h3 style="margin-top:0">BizLabに連絡する</h3>
+  <div class="f"><label for="qk">種類</label><select class="inp" id="qk" style="width:auto">${Object.entries(KIND).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+  <div class="f"><label for="qt">件名</label><input class="inp" id="qt" maxlength="80" placeholder="例：ガチャの景品を追加したい"></div>
+  <div class="f"><label for="qb">内容</label><textarea class="inp" id="qb" maxlength="2000" placeholder="いつ・何をしたら・どうなったか を書いてもらえると早く直せます"></textarea></div>
+  <button class="btn" id="qsend">送る</button><p class="note">返事はこのページに出ます。</p></div>
+  <h2>これまでの問い合わせ</h2>${inqList(q.inquiries,false)}`}
 };
+// 事務所の公式LINE：ファンに案内する友だち追加QR（BizLabが作成・運用）
+async function myLineCard(){let a;try{a=(await api('myapp')).app}catch(_){return ''}
+ if(!a||!a.line_add_url)return `<h2>ファンに案内するQR</h2><div class="card"><p class="note" style="margin:0">御社専用の公式LINEを、BizLabが準備しています。できあがると、ここに友だち追加のQRが出ます。</p></div>`;
+ let svg='';try{const q=qrcode(0,'M');q.addData(a.line_add_url);q.make();svg=q.createSvgTag({cellSize:5,margin:2,scalable:true})}catch(_){}
+ return `<h2>ファンに案内するQR</h2><div class="card"><div class="row" style="align-items:center;gap:18px;flex-wrap:wrap"><div style="width:160px;height:160px" aria-label="公式LINEの友だち追加QR">${svg}</div>
+ <div><b>${esc(a.name)}専用の Myエール 公式LINE</b><p class="note" style="margin:6px 0">ライブやインスタ・TikTokでこのQRを見せてください。友だち追加すると、トーク画面のメニューからアプリがひらきます。</p><div class="cred" style="word-break:break-all">${esc(a.line_add_url)}</div>
+ <div class="row" style="margin-top:8px"><button class="btn lav" data-copy="${esc(a.line_add_url)}">URLをコピー</button></div></div></div></div>`}
+const KIND={trouble:'不具合',question:'質問',request:'お願い',other:'その他'};
+const QST={open:['warn','未対応'],doing:['wait','対応中'],done:['ok','完了']};
+function inqList(L,ops){if(!L.length)return '<p class="note">まだ問い合わせはありません</p>';
+ return L.map(q=>`<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><div><span class="tag ${QST[q.status][0]}">${QST[q.status][1]}</span> <span class="tag off">${KIND[q.kind]||'その他'}</span> ${ops?`<b>${esc(q.agency)}</b>`:''}</div><span class="note">${esc(String(q.created_at).slice(0,16).replace('T',' '))}</span></div>
+ <h3 style="margin:8px 0 4px">${esc(q.title)}</h3><p style="white-space:pre-wrap;margin:0 0 8px">${esc(q.body)}</p>
+ ${ops?`<div class="f"><label for="qr-${q.id}">返信（事務所に表示されます）</label><textarea class="inp" id="qr-${q.id}" maxlength="2000" rows="2" style="min-height:60px">${esc(q.reply)}</textarea></div>
+ <div class="row"><select class="inp" id="qs-${q.id}" style="width:auto" aria-label="状態">${Object.entries(QST).map(([k,[,l]])=>`<option value="${k}" ${q.status===k?'selected':''}>${l}</option>`).join('')}</select><button class="btn" data-inqsave="${q.id}">保存</button></div>`
+ :q.reply?`<div class="card" style="background:#F6F0FF;margin:0"><b>BizLabから</b><p style="white-space:pre-wrap;margin:4px 0 0">${esc(q.reply)}</p></div>`:''}</div>`).join('')}
+function lineEdit(id){const a=(CACHE.center?.agencies||[]).find(x=>x.id===id);if(!a)return;const base=location.href.split('#')[0].split('?')[0].replace(/kanri\.html$/,'');
+ modal(`<h2 style="margin-top:0">${esc(a.name)} のLINE設定</h2><p class="note" style="margin-top:0">この事務所専用の公式LINEとつなぐ設定です。値はLINE Developersの画面にあります。</p>
+ <div class="f"><label for="ls">アプリのURL名（半角英小文字・数字・ハイフン）</label><input class="inp" id="ls" maxlength="30" value="${esc(a.slug||'')}" placeholder="例：hikarize"></div>
+ <div class="f"><label>LINE Developersの「エンドポイントURL」に入れるURL</label><div class="cred" id="lep">${esc(base)}?a=${esc(a.slug||'（URL名）')}</div></div>
+ <div class="f"><label for="ll">ミニアプリ（LIFF）ID</label><input class="inp" id="ll" maxlength="60" value="${esc(a.liff_id||'')}" placeholder="例：1234567890-AbCdEfGh"></div>
+ <div class="f"><label for="lc">LINEログインのチャネルID</label><input class="inp" id="lc" maxlength="20" value="${esc(a.line_channel_id||'')}" inputmode="numeric"></div>
+ <div class="f"><label for="lt">配信用トークン（チャネルアクセストークン）</label><input class="inp" id="lt" type="password" autocomplete="off" placeholder="${a.token_set?'設定済み（変えるときだけ入れる）':'まだです'}"></div>
+ <div class="f"><label for="la">公式LINEの友だち追加URL（QRにして事務所に見せます）</label><input class="inp" id="la" maxlength="200" value="${esc(a.line_add_url||'')}" placeholder="例：https://lin.ee/xxxxxxx"></div>
+ <div class="f"><label for="lw">当たる確率（%・空なら全体の確率）</label><input class="inp" id="lw" type="number" min="0" max="100" step="0.1" value="${a.win_rate==null?'':+(a.win_rate*100).toFixed(1)}" style="width:120px"></div>
+ <div class="row"><button class="btn" id="lsave" data-id="${a.id}">保存</button><button class="btn ghost" id="mcancel">やめる</button></div>`);
+ $('ls').oninput=()=>{$('lep').textContent=`${base}?a=${$('ls').value.trim().toLowerCase()||'（URL名）'}`}}
+function maintEdit(id){const a=(CACHE.center?.agencies||[]).find(x=>x.id===id);if(!a)return;
+ modal(`<h2 style="margin-top:0">${esc(a.name)}を${a.maintenance?'ふつうに戻す':'メンテナンスにする'}</h2>
+ ${a.maintenance?'<p class="note">ファン画面がまた使えるようになります。</p>':`<p class="note">この事務所のファン画面だけが「メンテナンス中」になります。</p><div class="f"><label for="mm">ファンに見せるお知らせ文</label><input class="inp" id="mm" maxlength="200" value="${esc(a.maint_msg||'')}" placeholder="例：ただいま点検中です。20時ごろ戻ります"></div>`}
+ <div class="row"><button class="btn" id="msave" data-id="${a.id}" data-on="${a.maintenance?0:1}">${a.maintenance?'ふつうに戻す':'メンテナンスにする'}</button><button class="btn ghost" id="mcancel">やめる</button></div>`)}
 function chart(D,series,title,sumTxt){const W=600,H=190,L=40,R=8,TP=12,B=30,n=D.length,bw=(W-L-R)/n;
  const tot=D.map(d=>series.reduce((a,[k])=>a+d[k],0));const mx=Math.max(1,...tot);const st=Math.pow(10,Math.floor(Math.log10(mx)));let top=Math.ceil(mx/st)*st;if(top%2)top+=st;
  const y=v=>TP+(H-TP-B)*(1-v/top);let g=`<line x1="${L}" x2="${W-R}" y1="${y(0)}" y2="${y(0)}" stroke="#D9C8D2"/><line x1="${L}" x2="${W-R}" y1="${y(top/2)}" y2="${y(top/2)}" stroke="#F1E6EC" stroke-dasharray="3 3"/>
@@ -348,7 +408,16 @@ document.addEventListener('click',async e=>{const T=e.target;
  if(b.id==='csv'){const rows=[['チケット番号','事務所','景品','推し','当たった人','当選日','受け取り日','状態']].concat((CACHE.tickets||[]).map(k=>[k.no,k.agency,k.prize,k.trainee||'',k.fan_name,day(k.won_at),recvDay(k),(RECV[k.recv]||RECV.ready)[1]]));
   const csv='﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
   const nm=SESS.role==='ops'?((CACHE.agencies||[]).find(x=>x.id===CACHE.tkag)?.name||'全事務所'):SESS.name;a.download=`チケット台帳_${nm}.csv`;document.body.appendChild(a);a.click();a.remove();return}
- if(b.id==='bcsend'){const text=$('bc').value.trim();if(!text){toast('メッセージを入れてください');return}if(!confirm('公式LINEの友だち全員に送ります。取り消せません。送りますか？'))return;await run(()=>api('broadcast',{text}),'送りました',false);return}
+ if(b.dataset.copy){try{await navigator.clipboard.writeText(b.dataset.copy);toast('コピーしました')}catch(_){toast('コピーできませんでした')}return}
+ if(b.dataset.lineedit){lineEdit(b.dataset.lineedit);return}
+ if(b.dataset.amaint){maintEdit(b.dataset.amaint);return}
+ if(b.id==='mcancel'){closeModal();return}
+ if(b.id==='lsave'){const w=$('lw').value.trim();await run(()=>api('agency_line_save',{id:b.dataset.id,slug:$('ls').value.trim().toLowerCase(),liff_id:$('ll').value.trim(),line_channel_id:$('lc').value.trim(),line_token:$('lt').value.trim()||undefined,line_add_url:$('la').value.trim(),win_rate:w===''?null:(+w)/100}).then(closeModal),'保存しました');return}
+ if(b.id==='msave'){const on=b.dataset.on==='1';await run(()=>api('maintenance',{agency_id:b.dataset.id,on,msg:on?($('mm')?.value.trim()||''):''}).then(closeModal),on?'メンテナンスにしました':'ふつうに戻しました');return}
+ if(b.dataset.gmaint){const on=b.dataset.gmaint==='1';if(!confirm(on?'すべての事務所のファン画面を「メンテナンス中」にします。よろしいですか？':'全体メンテナンスを終えて、ファン画面を使えるようにします。よろしいですか？'))return;await run(()=>api('maintenance',{scope:'all',on,msg:on?$('gmsg').value.trim():''}),on?'全体をメンテナンスにしました':'メンテナンスを終えました');return}
+ if(b.dataset.inqsave){const id=b.dataset.inqsave;await run(()=>api('inq_set',{id,status:$('qs-'+id).value,reply:$('qr-'+id).value.trim()}),'保存しました');return}
+ if(b.id==='qsend'){const title=$('qt').value.trim(),body=$('qb').value.trim();if(!title||!body){toast('件名と内容を入れてください');return}await run(()=>api('inq_add',{kind:$('qk').value,title,body}),'送りました。返事はこのページに出ます');return}
+ if(b.id==='bcsend'){const text=$('bc').value.trim(),agency_id=$('bcag').value;if(!agency_id){toast('どの事務所から送るか選んでください');return}if(!text){toast('メッセージを入れてください');return}if(!confirm('えらんだ事務所の公式LINEの友だち全員に送ります。取り消せません。送りますか？'))return;await run(()=>api('broadcast',{text,agency_id}),'送りました',false);return}
 });
 const TIP=document.createElement('div');TIP.className='tip';document.body.appendChild(TIP);
 document.addEventListener('mousemove',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(!t){TIP.style.display='none';return}TIP.textContent=t.dataset.tip;TIP.style.display='block';const x=Math.min(e.clientX+12,innerWidth-TIP.offsetWidth-8);TIP.style.left=x+'px';TIP.style.top=(e.clientY-36)+'px'});
@@ -359,7 +428,7 @@ document.addEventListener('change',async e=>{if(e.target.id==='dph'){const f=e.t
  if(e.target.id==='tkag'){CACHE.tkag=e.target.value;page()}if(e.target.id==='anag'){CACHE.anag=e.target.value;page()}
  if(e.target.id==='pa'){const ag=e.target.value;document.querySelectorAll('#pt option[data-ag]').forEach(o=>{o.hidden=o.dataset.ag!==ag});if($('pt').selectedOptions[0]?.hidden)$('pt').value=''}});
 if(DEMO){const ops=DEMO==='ops';SESS={role:ops?'ops':'agency',name:ops?'BizLab運営（デモ）':'HIKARIZE（架空）',agency_id:ops?null:'ag1',token:'demo'};
- const sc=document.createElement('script');sc.src='demo.js';sc.onload=()=>{const b=document.createElement('div');b.className='demo-bar';b.textContent='デモ画面です。数字・名前はすべて架空で、操作しても保存されません';document.body.prepend(b);TAB=ops?'dash':'analytics';shell()};document.head.appendChild(sc)}
+ const sc=document.createElement('script');sc.src='demo.js';sc.onload=()=>{const b=document.createElement('div');b.className='demo-bar';b.textContent='デモ画面です。数字・名前はすべて架空で、操作しても保存されません';document.body.prepend(b);TAB=ops?'center':'analytics';shell()};document.head.appendChild(sc)}
 else if(!C.API_URL)$('app').innerHTML='<div class="login"><p class="note">設定がまだです（config.js）</p></div>';
 else if(SESS)api('me').then(()=>shell()).catch(()=>{});else showLogin();
 </script>

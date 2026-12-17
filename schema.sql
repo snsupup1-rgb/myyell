@@ -198,3 +198,33 @@ create table if not exists owabi (
   primary key (fan_id, trainee_id)
 );
 alter table owabi enable row level security;
+
+-- ===== 1社ずつ独立（サーバーは1つ。公式LINE・ファン・データは事務所ごと） =====
+alter table agencies add column if not exists slug text unique;                 -- アプリのURL名（例：hikarize）
+alter table agencies add column if not exists liff_id text not null default '';  -- 事務所の公式LINEのミニアプリID
+alter table agencies add column if not exists line_channel_id text not null default '';  -- LINEログインのチャネルID
+alter table agencies add column if not exists line_token text not null default '';       -- 配信用トークン（画面には出さない）
+alter table agencies add column if not exists maintenance boolean not null default false;
+alter table agencies add column if not exists maint_msg text not null default '';
+alter table agencies add column if not exists win_rate numeric;                  -- 事務所ごとの当たる確率（空なら全体）
+alter table fans add column if not exists agency_id uuid references agencies(id) on delete cascade;
+alter table fans drop constraint if exists fans_line_user_id_key;
+create unique index if not exists fans_agency_line on fans(agency_id, line_user_id);
+insert into settings(key,value) values ('maintenance','0') on conflict do nothing;
+insert into settings(key,value) values ('maint_msg','') on conflict do nothing;
+
+-- 問い合わせ窓口（事務所 → BizLab）
+create table if not exists inquiries (
+  id uuid primary key default gen_random_uuid(),
+  agency_id uuid not null references agencies(id) on delete cascade,
+  kind text not null default 'other',      -- trouble / question / request / other
+  title text not null,
+  body text not null,
+  status text not null default 'open',     -- open / doing / done
+  reply text not null default '',
+  created_by text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table inquiries enable row level security;
+alter table agencies add column if not exists line_add_url text not null default '';  -- 公式LINEの友だち追加URL（QRにする）

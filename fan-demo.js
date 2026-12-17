@@ -7,9 +7,9 @@ const T=[
   lines:['今日も見にきてくれてありがとう。明日もがんばれそう！','ターン、昨日より1回多く回れたよ。見ててね。','デビューの日、いちばん最初に手をふるね。']},
  {id:'t2',color:'#8FCBA8',name:'七瀬 ハル',agency:'HIKARIZE（架空）',agency_id:'ag1',debut:'2027-02-14',photo_url:'demo_t2.webp',pr:'歌が好きで、高音をのばすのが目標。ムードメーカー担当。',
   lines:['エール見たよ！声が出るようになってきた気がする。','今日はちょっと失敗したけど、明日またリベンジ！','いつも応援ありがとう。ちゃんと届いてるよ。']},
- {id:'t3',color:'#F4A7BF',name:'早瀬 リク',agency:'STELLA BOX（架空）',agency_id:'ag2',debut:'2027-03-21',photo_url:'demo_t3.webp',pr:'人前で話すのが苦手。でも日記なら素直に書ける。',
+ {id:'t3',color:'#F4A7BF',name:'早瀬 リク',agency:'HIKARIZE（架空）',agency_id:'ag1',debut:'2027-03-21',photo_url:'demo_t3.webp',pr:'人前で話すのが苦手。でも日記なら素直に書ける。',
   lines:['日記を読んでくれる人がいるの、うれしいです。','緊張しやすいけど、少しずつ慣れてきました。','デビューまで、いっしょに走ってください。']},
- {id:'t4',color:'#9FB8EE',name:'月島 ユウ',agency:'STELLA BOX（架空）',agency_id:'ag2',debut:'2027-03-21',photo_url:'demo_t4.webp',pr:'元サッカー部。体力には自信あり。表情の練習をがんばり中。',
+ {id:'t4',color:'#9FB8EE',name:'月島 ユウ',agency:'HIKARIZE（架空）',agency_id:'ag1',debut:'2027-03-21',photo_url:'demo_t4.webp',pr:'元サッカー部。体力には自信あり。表情の練習をがんばり中。',
   lines:['笑顔の練習、鏡の前で100回やった！','体力だけは負けない。見ててください。','今日もエールありがとう。力になってます。']}];
 const D=[
  {photo:'snap_t1_1.webp',id:'d1',trainee_id:'t1',ago:0,h:20,body:'今日はターンの練習。先生に「軸がぶれてる」と言われて、帰ってからも部屋で練習しました。\nまだ下手だけど、昨日の自分よりは回れてる気がする。',base:40},
@@ -20,7 +20,7 @@ const D=[
  {photo:'snap_t4_1.webp',id:'d5',trainee_id:'t4',ago:3,h:20,body:'表情の練習。笑うと目が細くなるのがコンプレックスだったけど、先生にほめられた。',base:32}];
 // お詫びガチャの景品（推しが辞めたとき。ふだんより豪華）
 const OWABI={ag1:'チェキ券5枚＋ライブ無料券',ag2:'チェキ券5枚＋ライブ無料券'};
-const PRIZES={ag1:['サイン入りポストカード','ライブ招待（ペア）','直筆メッセージカード'],ag2:['限定スマホ壁紙','サイン入りポストカード']};
+const PRIZES={ag1:['チェキ券5枚','ライブ無料券','サイン入りポストカード'],ag2:['チェキ券5枚','ライブ無料券']};
 const OSHI_BASE={t1:86,t2:112,t3:41,t4:57};
 const fresh=()=>({fan:{nickname:null,chara:null,invite_code:'SORA-7Q2K',invited_count:0,invited:false},bonus:0,oshi:[],yells:{},spinDay:'',spinUsed:0,coll:[],tickets:[],force:0,seq:0,left:{},owabi:{}});
 let S=fresh();try{const v=localStorage.getItem(K);if(v)S=Object.assign(fresh(),JSON.parse(v))}catch(e){}
@@ -38,7 +38,7 @@ window.DEMO_FAN_LEFT=()=>{const o=S.oshi[0];if(!o)return;S.left[o.trainee_id]=1;
 window.DEMO_FAN_WIPE=()=>{S=fresh();save()};
 window.DEMO_FAN_API=async function(a,p){await new Promise(r=>setTimeout(r,80));
  switch(a){
- case 'boot':return {fan:{...S.fan,name:S.fan.nickname||''},trainees:pubT(),oshi:S.oshi,spinsLeft:left(),stats:{yells:Object.keys(S.yells).length,spins:S.coll.length},today:jst(),
+ case 'boot':return {agency:{name:'HIKARIZE（架空）',slug:'demo',liff_id:''},fan:{...S.fan,name:S.fan.nickname||''},trainees:pubT(),oshi:S.oshi,spinsLeft:left(),stats:{yells:Object.keys(S.yells).length,spins:S.coll.length},today:jst(),
   owabi:Object.keys(S.owabi).filter(id=>S.owabi[id]==='open').map(id=>{const t=tr(id);return {trainee_id:id,trainee:t.name,trainee_photo:t.photo_url,color:t.color,agency:t.agency}})};
  case 'owabi_spin':{const id=p.trainee_id;if(S.owabi[id]!=='open')fail('このお詫びガチャは引けません（もう引いたか、まだありません）');S.owabi[id]='used';const t=tr(id);S.seq++;
   const k={no:`MY-${rnd4()}-${rnd4()}`,prize:OWABI[t.agency_id],trainee_id:t.id,trainee:t.name,trainee_photo:t.photo_url,color:t.color,agency:t.agency,won_at:new Date().toISOString(),debut:t.debut,stage:'left',recv:'live',used_at:null,fan_name:S.fan.nickname};
